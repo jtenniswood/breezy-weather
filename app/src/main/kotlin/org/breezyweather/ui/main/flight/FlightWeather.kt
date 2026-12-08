@@ -69,7 +69,7 @@ internal data class FlightWeather(
         get() = when {
             precipitation != null && precipitation > 0.0 -> true
             weatherCode in adverseWeatherCodes -> true
-            weatherCode in 0..3 && precipitation != null -> false
+            weatherCode != null && weatherCode in 0..3 && precipitation != null -> false
             else -> null
         }
 }
@@ -78,8 +78,14 @@ internal fun OpenMeteoFlightForecast.currentForFlight(now: Long): FlightWeather?
     ?.takeIf { now - it.time in 0L..CURRENT_MAX_AGE_SECONDS }
     ?.let {
         FlightWeather(
-            it.time, it.wind10m, it.wind80m, it.wind120m, it.gusts10m,
-            it.weatherCode, it.precipitation, it.direction10m
+            time = it.time,
+            wind10m = it.wind10m,
+            wind80m = it.wind80m,
+            wind120m = it.wind120m,
+            gusts10m = it.gusts10m,
+            weatherCode = it.weatherCode,
+            precipitation = it.precipitation,
+            direction10m = it.direction10m
         )
     }
 

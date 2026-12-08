@@ -38,7 +38,7 @@ class FlightWeatherTest {
 
     @Test
     fun windCautionUsesAltitudeAndSurfaceGusts() {
-        assertEquals(7.0, calm.wind60m)
+        assertEquals(7.0, requireNotNull(calm.wind60m), 0.001)
         assertEquals(WindStatus.BelowCaution, calm.windStatus)
         assertEquals(WindStatus.Caution, calm.copy(wind120m = 8.0).windStatus)
         assertEquals(WindStatus.AtLimit, calm.copy(gusts10m = 10.7).windStatus)

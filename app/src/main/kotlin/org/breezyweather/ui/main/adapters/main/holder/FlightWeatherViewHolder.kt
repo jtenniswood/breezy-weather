@@ -251,8 +251,11 @@ private fun FlightWindRow(label: Int, speed: Double?) {
     ) {
         Text(stringResource(label), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         Text(
-            if (speed == null) stringResource(R.string.flight_weather_speed_unavailable)
-            else stringResource(R.string.flight_weather_speed, speed),
+            text = if (speed == null) {
+                stringResource(R.string.flight_weather_speed_unavailable)
+            } else {
+                stringResource(R.string.flight_weather_speed, speed)
+            },
             style = MaterialTheme.typography.bodyMedium
         )
     }
