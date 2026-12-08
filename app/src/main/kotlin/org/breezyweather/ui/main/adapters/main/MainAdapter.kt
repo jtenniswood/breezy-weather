@@ -35,6 +35,7 @@ import org.breezyweather.ui.main.adapters.main.holder.AirQualityViewHolder
 import org.breezyweather.ui.main.adapters.main.holder.AlertViewHolder
 import org.breezyweather.ui.main.adapters.main.holder.ClockViewHolder
 import org.breezyweather.ui.main.adapters.main.holder.DailyViewHolder
+import org.breezyweather.ui.main.adapters.main.holder.FlightWeatherViewHolder
 import org.breezyweather.ui.main.adapters.main.holder.FooterViewHolder
 import org.breezyweather.ui.main.adapters.main.holder.HeaderViewHolder
 import org.breezyweather.ui.main.adapters.main.holder.HourlyViewHolder
@@ -106,6 +107,9 @@ class MainAdapter(
             mViewTypeList.add(ViewType.HEADER)
             if (location.weather?.alertList?.any { it.endDate == null || it.endDate!!.time > Date().time } == true) {
                 mViewTypeList.add(ViewType.ALERT)
+            }
+            if (location.isUsable) {
+                mViewTypeList.add(ViewType.FLIGHT_WEATHER)
             }
             for (c in cardDisplayList) {
                 if (c === CardDisplay.CARD_NOWCAST &&
@@ -199,6 +203,7 @@ class MainAdapter(
         ViewType.SUN -> SunViewHolder(parent)
         ViewType.MOON -> MoonViewHolder(parent)
         ViewType.CLOCK -> ClockViewHolder(parent)
+        ViewType.FLIGHT_WEATHER -> FlightWeatherViewHolder(ComposeView(parent.context))
         ViewType.FOOTER -> FooterViewHolder(ComposeView(parent.context))
         else -> FooterViewHolder(ComposeView(parent.context))
     }
@@ -276,6 +281,7 @@ class MainAdapter(
             ViewType.HEADER,
             ViewType.ALERT,
             ViewType.FOOTER,
+            ViewType.FLIGHT_WEATHER,
 
             // TODO: #1972 - Remove below when we have figured out how to avoid the touch conflict with the chart
             ViewType.DAILY,

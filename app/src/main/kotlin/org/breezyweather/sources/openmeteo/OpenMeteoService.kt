@@ -80,6 +80,7 @@ import org.breezyweather.common.source.WeatherSource
 import org.breezyweather.domain.settings.SourceConfigStore
 import org.breezyweather.sources.openmeteo.json.OpenMeteoAirQualityHourly
 import org.breezyweather.sources.openmeteo.json.OpenMeteoAirQualityResult
+import org.breezyweather.sources.openmeteo.json.OpenMeteoFlightForecast
 import org.breezyweather.sources.openmeteo.json.OpenMeteoLocationResult
 import org.breezyweather.sources.openmeteo.json.OpenMeteoWeatherCurrent
 import org.breezyweather.sources.openmeteo.json.OpenMeteoWeatherDaily
@@ -127,6 +128,16 @@ class OpenMeteoService @Inject constructor(
                 .build()
                 .create(OpenMeteoForecastApi::class.java)
         }
+    internal suspend fun requestFlightWeather(latitude: Double, longitude: Double): OpenMeteoFlightForecast {
+        val fields = "wind_speed_10m,wind_speed_80m,wind_speed_120m,wind_gusts_10m,weather_code,precipitation"
+        return mForecastApi.getFlightWeather(
+            latitude,
+            longitude,
+            current = "$fields,wind_direction_10m",
+            hourly = fields
+        )
+    }
+
     private val mGeocodingApi: OpenMeteoGeocodingApi
         get() {
             return client

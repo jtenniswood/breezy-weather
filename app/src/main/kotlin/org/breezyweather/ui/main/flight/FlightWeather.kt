@@ -1,0 +1,100 @@
+/*
+ * This file is part of Breezy Weather.
+ *
+ * Breezy Weather is free software: you can redistribute it and/or modify it
+ * under the terms of the GNU Lesser General Public License as published by the
+ * Free Software Foundation, version 3 of the License.
+ *
+ * Breezy Weather is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+ * or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser General Public
+ * License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with Breezy Weather. If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package org.breezyweather.ui.main.flight
+
+import org.breezyweather.sources.openmeteo.json.OpenMeteoFlightForecast
+
+internal const val WIND_CAUTION = 8.0
+internal const val AVATA_2_WIND_LIMIT = 10.7
+private const val FORECAST_SECONDS = 24 * 60 * 60
+private const val CURRENT_MAX_AGE_SECONDS = 15 * 60L
+private val adverseWeatherCodes = setOf(
+    45, 48, 51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 71, 73, 75, 77, 80, 81, 82, 85, 86, 95, 96, 99
+)
+
+internal enum class WindStatus {
+    BelowCaution,
+    Caution,
+    AtLimit,
+    Incomplete,
+}
+
+internal data class FlightWeather(
+    val time: Long,
+    val wind10m: Double?,
+    val wind80m: Double?,
+    val wind120m: Double?,
+    val gusts10m: Double?,
+    val weatherCode: Int?,
+    val precipitation: Double?,
+    val direction10m: Int? = null,
+) {
+    val wind60m: Double?
+        get() = if (wind10m != null && wind80m != null) {
+            wind10m + (wind80m - wind10m) * (50.0 / 70.0)
+        } else {
+            null
+        }
+
+    val windStatus: WindStatus
+        get() {
+            val speeds = listOf(wind10m, wind60m, wind120m, gusts10m)
+            val peak = speeds.filterNotNull().maxOrNull()
+            return when {
+                peak != null && peak >= AVATA_2_WIND_LIMIT -> WindStatus.AtLimit
+                peak != null && peak >= WIND_CAUTION -> WindStatus.Caution
+                speeds.any { it == null } -> WindStatus.Incomplete
+                else -> WindStatus.BelowCaution
+            }
+        }
+
+    val windIncomplete: Boolean
+        get() = wind10m == null || wind60m == null || wind120m == null || gusts10m == null
+
+    val adverseWeather: Boolean?
+        get() = when {
+            precipitation != null && precipitation > 0.0 -> true
+            weatherCode in adverseWeatherCodes -> true
+            weatherCode in 0..3 && precipitation != null -> false
+            else -> null
+        }
+}
+
+internal fun OpenMeteoFlightForecast.currentForFlight(now: Long): FlightWeather? = current
+    ?.takeIf { now - it.time in 0L..CURRENT_MAX_AGE_SECONDS }
+    ?.let {
+        FlightWeather(
+            it.time, it.wind10m, it.wind80m, it.wind120m, it.gusts10m,
+            it.weatherCode, it.precipitation, it.direction10m
+        )
+    }
+
+internal fun OpenMeteoFlightForecast.hoursForFlight(now: Long): List<FlightWeather> {
+    val hours = hourly ?: return emptyList()
+    return hours.time.mapIndexedNotNull { index, time ->
+        if (time <= now || time > now + FORECAST_SECONDS) return@mapIndexedNotNull null
+        FlightWeather(
+            time,
+            hours.wind10m.getOrNull(index),
+            hours.wind80m.getOrNull(index),
+            hours.wind120m.getOrNull(index),
+            hours.gusts10m.getOrNull(index),
+            hours.weatherCode.getOrNull(index),
+            hours.precipitation.getOrNull(index)
+        )
+    }
+}
