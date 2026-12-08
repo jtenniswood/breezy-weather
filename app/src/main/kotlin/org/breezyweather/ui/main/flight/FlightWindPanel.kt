@@ -56,12 +56,15 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import breezyweather.domain.location.model.Location
 import org.breezyweather.R
 import java.text.DateFormat
 import java.util.Date
 
 @Composable
 internal fun FlightWindPanel(
+    location: Location,
+    forecastTime: Long,
     current: FlightWeather?,
     hours: List<FlightWeather>,
     timeFormat: DateFormat,
@@ -107,7 +110,16 @@ internal fun FlightWindPanel(
         if (hours.isEmpty()) {
             Text(stringResource(R.string.flight_weather_hourly_unavailable))
         } else {
-            WindOutlook(hours, timeFormat)
+            val colours = flightChartColours()
+            ChartLegend(colours)
+            FlightChart(
+                location = location,
+                day = Date(forecastTime * 1_000),
+                hours = hours,
+                colours = colours,
+                timeRange = (forecastTime * 1_000)..((forecastTime + FORECAST_SECONDS) * 1_000)
+            )
+            WindWarnings(hours, timeFormat)
         }
     }
 
@@ -206,24 +218,12 @@ private fun WindTile(label: Int, speed: Double?, modifier: Modifier) {
 }
 
 @Composable
-private fun WindOutlook(hours: List<FlightWeather>, timeFormat: DateFormat) {
+private fun WindWarnings(hours: List<FlightWeather>, timeFormat: DateFormat) {
     val caution = hours.firstOrNull { it.windStatus == WindStatus.Caution }
     val atLimit = hours.firstOrNull { it.windStatus == WindStatus.AtLimit }
     val gaps = hours.any { it.windIncomplete } || hours.size < 24
     val adverse = hours.firstOrNull { it.adverseWeather == true }
 
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
-        for (hour in hours) {
-            Box(
-                Modifier.weight(1f)
-                    .height(12.dp)
-                    .background(statusColor(hour.windStatus), RoundedCornerShape(2.dp))
-            )
-        }
-    }
     caution?.let {
         ForecastMarker(R.string.flight_weather_wind_caution, statusColor(WindStatus.Caution), timeFormat.at(it.time))
     }
