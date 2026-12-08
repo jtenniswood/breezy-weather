@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    app:shapeAppearance="@style/ShapeAppearance.Material3.Corner.ExtraLarge"
+    app:strokeWidth="0dp">
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <ImageView
+            android:id="@+id/flight_weather_title_icon"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_marginStart="@dimen/large_margin"
+            android:importantForAccessibility="no"
+            android:backgroundTint="?attr/colorSurfaceInverse"
+            android:src="@drawable/ic_wind"
+            app:layout_constraintBottom_toBottomOf="@+id/flight_weather_title"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="@+id/flight_weather_title" />
+
+        <TextView
+            android:id="@+id/flight_weather_title"
+            android:accessibilityHeading="true"
+            android:textAppearance="?attr/textAppearanceTitleMedium"
+            android:textColor="?attr/colorSurfaceInverse"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/large_margin"
+            android:layout_marginStart="@dimen/small_margin"
+            android:text="@string/flight_weather_title"
+            app:layout_constraintStart_toEndOf="@+id/flight_weather_title_icon"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <TextView
+            android:id="@+id/flight_weather_subtitle"
+            android:layout_marginTop="2dp"
+            android:layout_marginHorizontal="@dimen/large_margin"
+            android:layout_width="match_parent"
+            style="@style/content_text"
+            app:layout_constraintTop_toBottomOf="@+id/flight_weather_title" />
+
+        <androidx.compose.ui.platform.ComposeView
+            android:id="@+id/flight_weather_content"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="@dimen/large_margin"
+            android:layout_marginTop="@dimen/small_margin"
+            android:layout_marginBottom="@dimen/large_margin"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/flight_weather_subtitle"
+            app:layout_constraintBottom_toBottomOf="parent" />
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+</com.google.android.material.card.MaterialCardView>

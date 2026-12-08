@@ -35,6 +35,7 @@ import org.breezyweather.ui.main.adapters.main.holder.AirQualityViewHolder
 import org.breezyweather.ui.main.adapters.main.holder.AlertViewHolder
 import org.breezyweather.ui.main.adapters.main.holder.ClockViewHolder
 import org.breezyweather.ui.main.adapters.main.holder.DailyViewHolder
+import org.breezyweather.ui.main.adapters.main.holder.FlightWeatherViewHolder
 import org.breezyweather.ui.main.adapters.main.holder.FooterViewHolder
 import org.breezyweather.ui.main.adapters.main.holder.HeaderViewHolder
 import org.breezyweather.ui.main.adapters.main.holder.HourlyViewHolder
@@ -108,6 +109,9 @@ class MainAdapter(
                 mViewTypeList.add(ViewType.ALERT)
             }
             for (c in cardDisplayList) {
+                if (c === CardDisplay.CARD_FLIGHT_WEATHER && !location.isUsable) {
+                    continue
+                }
                 if (c === CardDisplay.CARD_NOWCAST &&
                     (!weather.hasMinutelyPrecipitation || weather.minutelyForecast.size < 3)
                 ) {
@@ -199,6 +203,7 @@ class MainAdapter(
         ViewType.SUN -> SunViewHolder(parent)
         ViewType.MOON -> MoonViewHolder(parent)
         ViewType.CLOCK -> ClockViewHolder(parent)
+        ViewType.FLIGHT_WEATHER -> FlightWeatherViewHolder(parent)
         ViewType.FOOTER -> FooterViewHolder(ComposeView(parent.context))
         else -> FooterViewHolder(ComposeView(parent.context))
     }
@@ -342,6 +347,7 @@ class MainAdapter(
 
     companion object {
         private fun getViewType(cardDisplay: CardDisplay): Int = when (cardDisplay) {
+            CardDisplay.CARD_FLIGHT_WEATHER -> ViewType.FLIGHT_WEATHER
             CardDisplay.CARD_NOWCAST -> ViewType.PRECIPITATION_NOWCAST
             CardDisplay.CARD_DAILY_FORECAST -> ViewType.DAILY
             CardDisplay.CARD_HOURLY_FORECAST -> ViewType.HOURLY
@@ -359,6 +365,7 @@ class MainAdapter(
         }
 
         private fun getCardDisplay(viewType: Int): CardDisplay? = when (viewType) {
+            ViewType.FLIGHT_WEATHER -> CardDisplay.CARD_FLIGHT_WEATHER
             ViewType.PRECIPITATION_NOWCAST -> CardDisplay.CARD_NOWCAST
             ViewType.DAILY -> CardDisplay.CARD_DAILY_FORECAST
             ViewType.HOURLY -> CardDisplay.CARD_HOURLY_FORECAST
