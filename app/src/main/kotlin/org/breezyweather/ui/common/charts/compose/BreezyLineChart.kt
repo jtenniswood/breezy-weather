@@ -30,7 +30,6 @@ import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.ColorUtils
 import breezyweather.domain.location.model.Location
@@ -134,11 +133,6 @@ fun BreezyLineChart(
     markerVisibilityListener: CartesianMarkerVisibilityListener? = null,
     showReferenceLines: Boolean = SettingsManager.getInstance(LocalContext.current).isTrendHorizontalLinesEnabled,
     fillFirstSeries: Boolean = true,
-    timeRange: LongRange? = null,
-    bottomAxisItemPlacer: HorizontalAxis.ItemPlacer? = null,
-    chartHeight: Dp? = null,
-    lineThickness: Dp = LINE_THICKNESS_DP.dp,
-    markerEnabled: Boolean = true,
 ) {
     val context = LocalContext.current
 
@@ -146,8 +140,8 @@ fun BreezyLineChart(
         theDay.toTimezoneSpecificHour(location.timeZone, 0)
     }
     val cartesianLayerRangeProvider = CartesianLayerRangeProvider.fixed(
-        minX = (timeRange?.first ?: startingDate.time).toDouble(),
-        maxX = timeRange?.last?.toDouble() ?: theDay.toCalendarWithTimeZone(location.timeZone).apply {
+        minX = startingDate.time.toDouble(),
+        maxX = theDay.toCalendarWithTimeZone(location.timeZone).apply {
             add(Calendar.DAY_OF_MONTH, 1)
         }.time.toTimezoneSpecificHour(location.timeZone, 0).time.toDouble(),
         minY = minY,
@@ -249,7 +243,7 @@ fun BreezyLineChart(
                             } else {
                                 null
                             },
-                            stroke = LineCartesianLayer.LineStroke.Continuous(lineThickness)
+                            stroke = LineCartesianLayer.LineStroke.Continuous(LINE_THICKNESS_DP.dp)
                         )
                     }
                 ),
@@ -269,7 +263,7 @@ fun BreezyLineChart(
                 valueFormatter = timeValueFormatter,
                 tick = rememberAxisTickComponent(fill = Fill(lineColor)),
                 guideline = rememberAxisGuidelineComponent(fill = Fill(lineColor)),
-                itemPlacer = bottomAxisItemPlacer ?: remember(startingDate, location.timeZone) {
+                itemPlacer = remember {
                     TimeHorizontalAxisItemPlacer(startingDate, location.timeZone)
                 }
             ),
@@ -300,13 +294,13 @@ fun BreezyLineChart(
             } else {
                 emptyList()
             },
-            marker = if (markerEnabled) marker else null,
+            marker = marker,
             markerVisibilityListener = markerVisibilityListener,
-            markerController = CartesianMarkerController.rememberShowOnPress(consumeMoveEvents = markerEnabled)
+            markerController = CartesianMarkerController.rememberShowOnPress(consumeMoveEvents = true)
         ),
         modelProducer = modelProducer,
         modifier = modifier
-            .height(chartHeight ?: max(LINE_CHART_HEIGHT_MIN_DP.toFloat(), context.windowHeightInDp.div(4)).dp),
+            .height(max(LINE_CHART_HEIGHT_MIN_DP.toFloat(), context.windowHeightInDp.div(4)).dp),
         scrollState = rememberVicoScrollState(scrollEnabled = false),
         animateIn = SettingsManager.getInstance(context).isElementsAnimationEnabled
     )

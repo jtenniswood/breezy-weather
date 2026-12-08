@@ -139,8 +139,6 @@ private fun FlightWeatherContent(
                 }
             }
             FlightWindPanel(
-                location = location,
-                forecastTime = forecastTime,
                 current = flightForecast.currentForFlight(forecastTime),
                 hours = flightForecast.hoursForFlight(forecastTime),
                 timeFormat = timeFormat,

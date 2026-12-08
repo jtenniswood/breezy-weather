@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Warning
@@ -52,15 +53,12 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import breezyweather.domain.location.model.Location
 import org.breezyweather.R
 import java.text.DateFormat
 import java.util.Date
 
 @Composable
 internal fun FlightWindPanel(
-    location: Location,
-    forecastTime: Long,
     current: FlightWeather?,
     hours: List<FlightWeather>,
     timeFormat: DateFormat,
@@ -89,32 +87,31 @@ internal fun FlightWindPanel(
 
         HorizontalDivider(modifier = Modifier.padding(top = 4.dp))
 
-        Text(
-            stringResource(R.string.flight_weather_next_24h),
-            style = MaterialTheme.typography.titleSmall
-        )
-        val colours = flightChartColours()
-        if (hours.isNotEmpty()) ChartLegend(colours)
-
-        val chartAction = Modifier.clickable(
-            role = Role.Button,
-            onClickLabel = stringResource(R.string.flight_weather_open_forecast),
-            onClick = openForecast
-        )
-        if (hours.isEmpty()) {
+        Row(
+            modifier = Modifier.fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clickable(
+                    role = Role.Button,
+                    onClickLabel = stringResource(R.string.flight_weather_open_forecast),
+                    onClick = openForecast
+                ),
+            horizontalArrangement = Arrangement.spacedBy(spacing),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Text(
-                text = stringResource(R.string.flight_weather_hourly_unavailable),
-                modifier = chartAction.fillMaxWidth().heightIn(min = 48.dp)
+                stringResource(R.string.flight_weather_next_24h),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleSmall
             )
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary
+            )
+        }
+        if (hours.isEmpty()) {
+            Text(stringResource(R.string.flight_weather_hourly_unavailable))
         } else {
-            FlightChart(
-                location = location,
-                day = Date(forecastTime * 1_000),
-                hours = hours,
-                colours = colours,
-                timeRange = (forecastTime * 1_000)..((forecastTime + FORECAST_SECONDS) * 1_000),
-                modifier = chartAction
-            )
             WindWarnings(hours, timeFormat)
         }
     }

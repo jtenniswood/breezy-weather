@@ -20,7 +20,7 @@ import org.breezyweather.sources.openmeteo.json.OpenMeteoFlightForecast
 
 internal const val WIND_CAUTION = 8.0
 internal const val AVATA_2_WIND_LIMIT = 10.7
-internal const val FORECAST_SECONDS = 24 * 60 * 60
+private const val FORECAST_SECONDS = 24 * 60 * 60
 private const val CURRENT_MAX_AGE_SECONDS = 15 * 60L
 private val adverseWeatherCodes = setOf(
     45, 48, 51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 71, 73, 75, 77, 80, 81, 82, 85, 86, 95, 96, 99

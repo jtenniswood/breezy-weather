@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -56,7 +55,6 @@ import org.breezyweather.common.extensions.toBitmap
 import org.breezyweather.domain.weather.model.drawableArrow
 import org.breezyweather.ui.common.charts.compose.BreezyLineChart
 import org.breezyweather.ui.common.charts.compose.IconCartesianMarker
-import org.breezyweather.ui.common.charts.compose.TimeTopAxisItemPlacer
 import java.util.Date
 import kotlin.math.ceil
 
@@ -102,9 +100,7 @@ internal fun FlightChart(
     day: Date,
     hours: List<FlightWeather>,
     colours: Map<WindSeries, Color>,
-    listener: CartesianMarkerVisibilityListener? = null,
-    timeRange: LongRange? = null,
-    modifier: Modifier = Modifier,
+    listener: CartesianMarkerVisibilityListener,
 ) {
     val context = LocalContext.current
     val segments = remember(hours) {
@@ -124,10 +120,7 @@ internal fun FlightChart(
         }
     }
     if (segments.isEmpty()) {
-        Text(
-            text = stringResource(R.string.flight_weather_hourly_unavailable),
-            modifier = modifier.fillMaxWidth().heightIn(min = 48.dp)
-        )
+        Text(stringResource(R.string.flight_weather_hourly_unavailable))
         return
     }
     val producer = remember(day) { CartesianChartModelProducer() }
@@ -143,13 +136,8 @@ internal fun FlightChart(
     val highest = segments.maxOf { (_, points) -> points.maxOf { it.second } }
     val maxY = maxOf(15.0, ceil(highest / 5.0) * 5.0)
     val iconSize = with(LocalDensity.current) { IconCartesianMarker.DEFAULT_ICON_SIZE.roundToPx() }
-    val compact = timeRange != null
-    val mappedHours = remember(hours, compact) {
-        if (compact) emptyMap() else hours.associateBy { it.time * 1_000 }
-    }
-    val description = stringResource(
-        if (compact) R.string.flight_weather_preview_description else R.string.flight_weather_chart_description
-    )
+    val mappedHours = remember(hours) { hours.associateBy { it.time * 1_000 } }
+    val description = stringResource(R.string.flight_weather_chart_description)
     BreezyLineChart(
         location = location,
         modelProducer = producer,
@@ -183,19 +171,6 @@ internal fun FlightChart(
         showReferenceLines = true,
         fillFirstSeries = false,
         markerVisibilityListener = listener,
-        markerEnabled = !compact,
-        timeRange = timeRange,
-        bottomAxisItemPlacer = if (compact) {
-            remember(hours) {
-                TimeTopAxisItemPlacer(
-                    hours.filterIndexed { index, _ -> index % 6 == 5 }.map { it.time * 1_000 }.toImmutableList()
-                )
-            }
-        } else {
-            null
-        },
-        chartHeight = if (compact) 152.dp else null,
-        lineThickness = if (compact) 2.5.dp else 5.dp,
-        modifier = modifier.fillMaxWidth().semantics { contentDescription = description }
+        modifier = Modifier.fillMaxWidth().semantics { contentDescription = description }
     )
 }
