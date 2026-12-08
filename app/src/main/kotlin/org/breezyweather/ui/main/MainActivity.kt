@@ -70,6 +70,7 @@ import org.breezyweather.BreezyWeather
 import org.breezyweather.BuildConfig
 import org.breezyweather.Migrations
 import org.breezyweather.R
+import org.breezyweather.background.updater.MainBuildUpdater
 import org.breezyweather.common.activities.BreezyActivity
 import org.breezyweather.common.bus.EventBus
 import org.breezyweather.common.extensions.conditional
@@ -113,6 +114,9 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
 
     @Inject
     lateinit var weatherRepository: WeatherRepository
+
+    @Inject
+    lateinit var mainBuildUpdater: MainBuildUpdater
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var viewModel: MainActivityViewModel
@@ -243,6 +247,13 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
 
         initModel(savedInstanceState == null)
         initView()
+        if (BuildConfig.MAIN_DISTRIBUTION && BuildConfig.FLAVOR == "basic") {
+            lifecycleScope.launch {
+                repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    mainBuildUpdater.checkForUpdate(this@MainActivity)
+                }
+            }
+        }
 
         if (viewModel.validLocationList.value.isEmpty()) {
             setManagementFragmentVisibility(true)

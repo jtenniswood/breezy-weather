@@ -1,0 +1,189 @@
+/*
+ * This file is part of Breezy Weather.
+ *
+ * Breezy Weather is free software: you can redistribute it and/or modify it
+ * under the terms of the GNU Lesser General Public License as published by the
+ * Free Software Foundation, version 3 of the License.
+ *
+ * Breezy Weather is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+ * or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser General Public
+ * License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with Breezy Weather. If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package org.breezyweather.background.updater
+
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.provider.Settings
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.FileProvider
+import androidx.core.net.toUri
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import okhttp3.CacheControl
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okio.HashingSource
+import okio.blackholeSink
+import okio.buffer
+import okio.sink
+import okio.source
+import org.breezyweather.BuildConfig
+import org.breezyweather.R
+import org.breezyweather.common.utils.helpers.LogHelper
+import org.json.JSONException
+import org.json.JSONObject
+import java.io.File
+import java.io.IOException
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class MainBuildUpdater @Inject constructor(private val client: OkHttpClient) {
+
+    private val downloadLock = Mutex()
+
+    private data class DownloadedUpdate(val version: Int, val apk: File)
+
+    suspend fun checkForUpdate(activity: AppCompatActivity) {
+        val update = try {
+            downloadLock.withLock {
+                withContext(Dispatchers.IO) { downloadUpdate(activity.cacheDir) }
+            }
+        } catch (e: IOException) {
+            LogHelper.log(msg = "Drone Weather update check failed: ${e.message}")
+            null
+        } catch (e: JSONException) {
+            LogHelper.log(msg = "Drone Weather release data was invalid: ${e.message}")
+            null
+        } ?: return
+
+        val canInstall = Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+            activity.packageManager.canRequestPackageInstalls()
+        val dialog = MaterialAlertDialogBuilder(activity)
+            .setTitle(R.string.notification_app_update_available)
+            .setMessage(
+                if (canInstall) {
+                    activity.getString(R.string.main_update_ready, update.version)
+                } else {
+                    activity.getString(R.string.main_update_allow_install)
+                }
+            )
+            .setNegativeButton(R.string.main_update_later, null)
+            .setPositiveButton(if (canInstall) R.string.main_update_install else R.string.action_settings) { _, _ ->
+                openInstaller(activity, update.apk, canInstall)
+            }
+            .show()
+        try {
+            awaitCancellation()
+        } finally {
+            dialog.dismiss()
+        }
+    }
+
+    private suspend fun downloadUpdate(cacheDir: File): DownloadedUpdate? {
+        val request = Request.Builder()
+            .url("https://api.github.com/repos/$REPOSITORY/releases/latest")
+            .cacheControl(CacheControl.FORCE_NETWORK)
+            .build()
+        val release = client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) return null
+            JSONObject(response.body.string())
+        }
+
+        val tag = release.getString("tag_name")
+        if (!tag.startsWith("main-")) return null
+        val version = tag.removePrefix("main-").toIntOrNull() ?: return null
+        val directory = File(cacheDir, "main-updates")
+        if (version <= BuildConfig.VERSION_CODE) {
+            directory.deleteRecursively()
+            return null
+        }
+
+        val assets = release.getJSONArray("assets")
+        val asset = (0 until assets.length())
+            .map(assets::getJSONObject)
+            .firstOrNull { it.optString("name") == APK_NAME && it.optString("state") == "uploaded" }
+            ?: return null
+        val digest = asset.getString("digest")
+        val size = asset.getLong("size")
+        if (!digest.matches(Regex("sha256:[a-f0-9]{64}")) || size !in 1..MAX_APK_BYTES) return null
+
+        directory.mkdirs()
+        val apk = File(directory, "$tag.apk")
+        if (apk.length() == size && sha256(apk) == digest) return DownloadedUpdate(version, apk)
+
+        val partial = File(directory, "$tag.part")
+        try {
+            val download = Request.Builder()
+                .url("https://github.com/$REPOSITORY/releases/download/$tag/$APK_NAME")
+                .build()
+            client.newCall(download).execute().use { response ->
+                if (!response.isSuccessful) return null
+                response.body.source().use { source ->
+                    partial.sink().buffer().use { sink ->
+                        val coroutine = currentCoroutineContext()
+                        var total = 0L
+                        while (true) {
+                            coroutine.ensureActive()
+                            val read = source.read(sink.buffer, 8192)
+                            if (read == -1L) break
+                            total += read
+                            if (total > size) return null
+                            sink.emitCompleteSegments()
+                        }
+                    }
+                }
+            }
+            if (partial.length() != size || sha256(partial) != digest || !partial.renameTo(apk)) return null
+            directory.listFiles()?.filter { it != apk }?.forEach { it.delete() }
+            return DownloadedUpdate(version, apk)
+        } finally {
+            partial.delete()
+        }
+    }
+
+    private fun sha256(file: File): String {
+        return HashingSource.sha256(file.source()).use { source ->
+            blackholeSink().use { sink -> source.buffer().readAll(sink) }
+            "sha256:${source.hash.hex()}"
+        }
+    }
+
+    private fun openInstaller(context: Context, apk: File, canInstall: Boolean) {
+        try {
+            val intent = if (canInstall) {
+                val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", apk)
+                Intent(Intent.ACTION_VIEW)
+                    .setDataAndType(uri, "application/vnd.android.package-archive")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } else {
+                Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:${context.packageName}".toUri())
+            }
+            context.startActivity(intent)
+        } catch (e: ActivityNotFoundException) {
+            Toast.makeText(context, R.string.main_update_install_failed, Toast.LENGTH_LONG).show()
+        } catch (e: SecurityException) {
+            Toast.makeText(context, R.string.main_update_install_failed, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private companion object {
+        const val REPOSITORY = "jtenniswood/breezy-weather"
+        const val APK_NAME = "drone-weather.apk"
+        const val MAX_APK_BYTES = 250L * 1024 * 1024
+    }
+}
