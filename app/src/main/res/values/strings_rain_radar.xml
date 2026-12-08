@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rain_radar_title">Rain radar</string>
+    <string name="rain_radar_loading">Loading rain radar…</string>
+    <string name="rain_radar_unavailable">Rain radar is unavailable right now.</string>
+    <string name="rain_radar_frame_time">Radar frame · %1$s</string>
+    <string name="rain_radar_map_description">Precipitation radar centred on %1$s</string>
+    <string name="rain_radar_coverage">Shaded areas are outside radar coverage.</string>
+    <string name="rain_radar_play">Play</string>
+    <string name="rain_radar_pause">Pause</string>
+    <string name="rain_radar_retry">Try again</string>
+    <string name="rain_radar_refresh">Refresh</string>
+    <string name="rain_radar_loading_playback">Loading radar history…</string>
+    <string name="rain_radar_playback_unavailable">Could not load radar history.</string>
+    <string name="rain_radar_refresh_unavailable">Could not refresh. Showing the last loaded frame.</string>
+    <string name="rain_radar_attribution">Radar by RainViewer</string>
+    <string name="rain_radar_map_attribution">© OpenStreetMap contributors</string>
+</resources>

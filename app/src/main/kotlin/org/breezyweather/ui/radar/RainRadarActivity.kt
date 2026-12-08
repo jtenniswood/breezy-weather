@@ -1,0 +1,65 @@
+/*
+ * This file is part of Breezy Weather.
+ *
+ * Breezy Weather is free software: you can redistribute it and/or modify it
+ * under the terms of the GNU Lesser General Public License as published by the
+ * Free Software Foundation, version 3 of the License.
+ *
+ * Breezy Weather is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+ * or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser General Public
+ * License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with Breezy Weather. If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package org.breezyweather.ui.radar
+
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.compose.setContent
+import androidx.core.content.IntentCompat
+import breezyweather.domain.location.model.Location
+import dagger.hilt.android.AndroidEntryPoint
+import org.breezyweather.common.activities.BreezyActivity
+import org.breezyweather.common.extensions.setSystemBarStyle
+import org.breezyweather.ui.theme.ThemeManager
+import org.breezyweather.ui.theme.compose.BreezyWeatherTheme
+import javax.inject.Inject
+
+@AndroidEntryPoint
+class RainRadarActivity : BreezyActivity() {
+
+    @Inject
+    internal lateinit var source: RainRadarSource
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val location = IntentCompat.getParcelableExtra(intent, LOCATION, Location::class.java)
+        if (location == null || !location.isUsable) {
+            finish()
+            return
+        }
+        val lightTheme = ThemeManager.isLightTheme(this, location)
+        window.setSystemBarStyle(lightTheme)
+        setContent {
+            BreezyWeatherTheme(!lightTheme) {
+                RainRadarScreen(location, source, onBack = ::finish)
+            }
+        }
+    }
+
+    companion object {
+        private const val LOCATION = "RADAR_LOCATION"
+
+        internal fun open(context: Context, location: Location) {
+            if (!location.isUsable) return
+            context.startActivity(
+                Intent(context, RainRadarActivity::class.java)
+                    .putExtra(LOCATION, location.copy(weather = null))
+            )
+        }
+    }
+}
