@@ -1,0 +1,115 @@
+name: Drone Weather APK
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/main-apk.yml'
+      - 'app/**'
+      - 'buildSrc/**'
+      - 'gradle/**'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.repository == 'jtenniswood/breezy-weather'
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version-file: .github/.java-version
+          distribution: temurin
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+
+      - name: Build the universal release APK
+        run: ./gradlew :app:assembleBasicRelease -Papp.mainBuildNumber="$GITHUB_RUN_NUMBER"
+
+      - name: Sign and verify the APK
+        if: github.event_name == 'push'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.DRONE_WEATHER_KEYSTORE }}
+          DRONE_KEYSTORE_PASSWORD: ${{ secrets.DRONE_WEATHER_KEYSTORE_PASSWORD }}
+        run: |
+          if [[ -z "$KEYSTORE_BASE64" || -z "$DRONE_KEYSTORE_PASSWORD" ]]; then
+            echo "::error::Configure DRONE_WEATHER_KEYSTORE and DRONE_WEATHER_KEYSTORE_PASSWORD before publishing."
+            exit 1
+          fi
+
+          umask 077
+          keystore="$(mktemp)"
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
+
+          apksigner="$ANDROID_HOME/build-tools/37.0.0/apksigner"
+          "$apksigner" sign --ks "$keystore" --ks-key-alias drone-weather \
+            --ks-pass env:DRONE_KEYSTORE_PASSWORD --v4-signing-enabled false \
+            --out drone-weather.apk \
+            app/build/outputs/apk/basic/release/app-basic-universal-release-unsigned.apk
+          "$apksigner" verify --verbose drone-weather.apk
+
+      - name: Keep the signed APK with the build
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: drone-weather-apk
+          path: drone-weather.apk
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    concurrency:
+      group: drone-weather-main-publish
+      queue: max
+    steps:
+      - name: Fetch the signed APK
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: drone-weather-apk
+
+      - name: Publish to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="main-$GITHUB_RUN_NUMBER"
+          highest_build="$(gh api --paginate "repos/$GH_REPO/releases" \
+            --jq '.[] | select(.draft == false and (.tag_name | test("^main-[0-9]+$"))) | .tag_name[5:]' \
+            | sort -n | tail -1)"
+          latest=false
+          if (( GITHUB_RUN_NUMBER >= ${highest_build:-0} )); then
+            latest=true
+          fi
+
+          draft="$(gh api --paginate "repos/$GH_REPO/releases" \
+            --jq ".[] | select(.tag_name == \"$tag\") | .draft")"
+          case "$draft" in
+            false)
+              echo "$tag has already been published."
+              ;;
+            true)
+              gh release upload "$tag" drone-weather.apk --clobber
+              gh release edit "$tag" --draft=false --latest="$latest"
+              ;;
+            *)
+              gh release create "$tag" drone-weather.apk --target "$GITHUB_SHA" \
+                --title "Drone Weather build $GITHUB_RUN_NUMBER" \
+                --notes "Built from $GITHUB_SHA." --latest="$latest"
+              ;;
+          esac

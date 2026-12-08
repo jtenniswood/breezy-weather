@@ -17,6 +17,11 @@ plugins {
     id("com.mikepenz.aboutlibraries.plugin.android")
 }
 
+val mainBuildNumber = providers.gradleProperty("app.mainBuildNumber").map { it.toInt() }.orNull
+require(mainBuildNumber == null || (mainBuildNumber > 0 && !Config.isBreezy)) {
+    "Main distribution requires a positive build number and the fork configuration."
+}
+
 val supportedAbi = setOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
 
 configure<ApplicationExtension> {
@@ -30,6 +35,8 @@ configure<ApplicationExtension> {
         buildConfigField("String", "COMMIT_COUNT", "\"${getCommitCount()}\"")
         buildConfigField("String", "COMMIT_SHA", "\"${getGitSha()}\"")
         buildConfigField("boolean", "IS_BREEZY", "${Config.isBreezy}")
+
+        buildConfigField("boolean", "MAIN_DISTRIBUTION", "false")
 
         multiDexEnabled = true
         ndk {
@@ -56,6 +63,11 @@ configure<ApplicationExtension> {
             versionNameSuffix = "-r${getCommitCount()}"
         }
         named("release") {
+            if (mainBuildNumber != null) {
+                applicationIdSuffix = ".dronewind"
+                versionNameSuffix = "-main.$mainBuildNumber"
+                buildConfigField("boolean", "MAIN_DISTRIBUTION", "true")
+            }
             isShrinkResources = true
             isMinifyEnabled = true
             isDebuggable = false
@@ -106,6 +118,8 @@ configure<ApplicationExtension> {
                         )
                         "\"\""
                     }
+            } else if (mainBuildNumber != null && it.name == "release") {
+                "\"https://github.com/jtenniswood/breezy-weather/tree/${getGitSha()}\""
             } else {
                 globalProperties.getProperty("app.source_code_link")?.takeIf { it.startsWith("https://") }
                     ?.let { prop -> "\"$prop\"" }
@@ -339,6 +353,10 @@ configure<ApplicationExtension> {
         )
     }
 
+    if (mainBuildNumber != null) {
+        sourceSets.getByName("release").manifest.srcFile("src/mainDistribution/AndroidManifest.xml")
+    }
+
     flavorDimensions.add("default")
 
     productFlavors {
@@ -414,6 +432,14 @@ configure<ApplicationExtension> {
         unitTests {
             isIncludeAndroidResources = true
             unitTests.isReturnDefaultValues = true
+        }
+    }
+}
+
+androidComponents {
+    if (mainBuildNumber != null) {
+        onVariants(selector().withBuildType("release")) { variant ->
+            variant.outputs.forEach { it.versionCode.set(mainBuildNumber) }
         }
     }
 }

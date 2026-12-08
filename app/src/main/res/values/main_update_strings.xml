@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="main_distribution_name" translatable="false">Drone Weather</string>
+    <string name="main_update_ready">Build %1$d has downloaded and is ready to install.</string>
+    <string name="main_update_allow_install">Allow Drone Weather to install updates in Android Settings.</string>
+    <string name="main_update_install">Install update</string>
+    <string name="main_update_later">Later</string>
+    <string name="main_update_install_failed">Couldn’t open the Android installer.</string>
+</resources>
