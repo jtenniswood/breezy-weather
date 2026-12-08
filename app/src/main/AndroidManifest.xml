@@ -145,6 +145,12 @@
             android:theme="@style/BreezyWeatherTheme" />
 
         <activity
+            android:name=".ui.main.flight.FlightForecastActivity"
+            android:exported="false"
+            android:label="@string/flight_weather_forecast"
+            android:theme="@style/BreezyWeatherTheme" />
+
+        <activity
             android:name=".ui.alert.AlertActivity"
             android:label="@string/alerts"
             android:theme="@style/BreezyWeatherTheme" />

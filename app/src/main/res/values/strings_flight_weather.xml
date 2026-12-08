@@ -12,8 +12,6 @@
     <string name="flight_weather_wind_now_at">Wind now · %1$s</string>
     <string name="flight_weather_details">Flight forecast details</string>
     <string name="flight_weather_next_24h">Wind · next 24 h</string>
-    <string name="flight_weather_show_hours">Show hours</string>
-    <string name="flight_weather_hide_hours">Hide hours</string>
     <string name="flight_weather_wind_below_caution">Below wind caution</string>
     <string name="flight_weather_wind_caution">Wind caution</string>
     <string name="flight_weather_wind_at_limit">DJI wind limit</string>
@@ -42,4 +40,17 @@
     <string name="flight_weather_limits">Caution starts at %1$.0f m/s. DJI’s maximum wind resistance is %2$.1f m/s. The wind status covers the strongest reading shown, including 10 m gusts. Check conditions and airspace at your flying site.</string>
     <string name="flight_weather_outlook_key">Each block in the strip represents one hour of wind forecast. The bars under current speeds show how close each reading is to the DJI limit.</string>
     <string name="flight_weather_source">Open-Meteo (CC BY 4.0) provides modeled wind at heights above ground. The 60 m readings (*) are estimated from the 10 m and 80 m forecasts. Gusts and direction are for 10 m. Adverse weather flags forecast precipitation, fog or thunderstorms.</string>
+    <string name="flight_weather_forecast">Flight forecast</string>
+    <string name="flight_weather_peak_wind">Peak wind</string>
+    <string name="flight_weather_peak_gusts">Peak gusts</string>
+    <string name="flight_weather_at_height">%1$s above ground</string>
+    <string name="flight_weather_gusts_10m">10 m gusts</string>
+    <string name="flight_weather_plot_caution">Caution · %1$.0f m/s</string>
+    <string name="flight_weather_plot_limit">DJI limit · %1$.1f m/s</string>
+    <string name="flight_weather_chart_description">Hourly wind at 10, 60 and 120 metres above ground, with 10 metre gusts. Exact readings are in the hourly table.</string>
+    <string name="flight_weather_hourly_readings">Hourly readings</string>
+    <string name="flight_weather_axis_speed">%1$.0f m/s</string>
+    <string name="flight_weather_avoid_wind">Avoid flying · DJI wind limit</string>
+    <string name="flight_weather_avoid_weather">Avoid flying · Adverse weather</string>
+    <string name="flight_weather_chart_source">Open-Meteo (CC BY 4.0) · 60 m wind is estimated</string>
 </resources>

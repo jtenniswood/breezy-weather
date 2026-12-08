@@ -128,13 +128,22 @@ class OpenMeteoService @Inject constructor(
                 .build()
                 .create(OpenMeteoForecastApi::class.java)
         }
-    internal suspend fun requestFlightWeather(latitude: Double, longitude: Double): OpenMeteoFlightForecast {
+    internal suspend fun requestFlightWeather(
+        latitude: Double,
+        longitude: Double,
+        multiDay: Boolean = false,
+    ): OpenMeteoFlightForecast {
         val fields = "wind_speed_10m,wind_speed_80m,wind_speed_120m,wind_gusts_10m,weather_code,precipitation"
+        val fieldsWithDirection = "$fields,wind_direction_10m"
         return mForecastApi.getFlightWeather(
             latitude,
             longitude,
-            current = "$fields,wind_direction_10m",
-            hourly = fields
+            current = fieldsWithDirection,
+            hourly = if (multiDay) fieldsWithDirection else fields,
+            forecastHours = if (multiDay) null else 25,
+            forecastDays = if (multiDay) 5 else null,
+            pastDays = if (multiDay) 1 else null,
+            timeZone = if (multiDay) "auto" else null
         )
     }
 

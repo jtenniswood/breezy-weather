@@ -61,8 +61,12 @@ import java.text.DateFormat
 import java.util.Date
 
 @Composable
-internal fun FlightWindPanel(current: FlightWeather?, hours: List<FlightWeather>, timeFormat: DateFormat) {
-    var expanded by remember { mutableStateOf(false) }
+internal fun FlightWindPanel(
+    current: FlightWeather?,
+    hours: List<FlightWeather>,
+    timeFormat: DateFormat,
+    openForecast: () -> Unit,
+) {
     var showDetails by remember { mutableStateOf(false) }
     val spacing = dimensionResource(R.dimen.small_margin)
     Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
@@ -96,21 +100,14 @@ internal fun FlightWindPanel(current: FlightWeather?, hours: List<FlightWeather>
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.titleSmall
             )
-            if (hours.isNotEmpty()) {
-                TextButton(onClick = { expanded = !expanded }) {
-                    Text(
-                        stringResource(
-                            if (expanded) R.string.flight_weather_hide_hours else R.string.flight_weather_show_hours
-                        )
-                    )
-                }
+            TextButton(onClick = openForecast) {
+                Text(stringResource(R.string.flight_weather_forecast))
             }
         }
         if (hours.isEmpty()) {
             Text(stringResource(R.string.flight_weather_hourly_unavailable))
         } else {
             WindOutlook(hours, timeFormat)
-            if (expanded) HourlyWindTable(hours, timeFormat)
         }
     }
 
@@ -262,7 +259,7 @@ private fun ForecastMarker(label: Int, color: Color, time: String? = null) {
 }
 
 @Composable
-private fun HourlyWindTable(hours: List<FlightWeather>, timeFormat: DateFormat) {
+internal fun HourlyWindTable(hours: List<FlightWeather>, timeFormat: DateFormat) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         HourlyWindRow(
             time = stringResource(R.string.flight_weather_speed_unit),
@@ -417,7 +414,7 @@ private val WindStatus.label: Int
     }
 
 @Composable
-private fun speedText(speed: Double?): String = if (speed == null) {
+internal fun speedText(speed: Double?): String = if (speed == null) {
     stringResource(R.string.flight_weather_speed_unavailable)
 } else {
     stringResource(R.string.flight_weather_speed, speed)

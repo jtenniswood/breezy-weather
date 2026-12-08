@@ -131,10 +131,10 @@ fun BreezyLineChart(
     minY: Double? = null,
     markerFormatter: DefaultCartesianMarker.ValueFormatter? = null,
     markerVisibilityListener: CartesianMarkerVisibilityListener? = null,
+    showReferenceLines: Boolean = SettingsManager.getInstance(LocalContext.current).isTrendHorizontalLinesEnabled,
+    fillFirstSeries: Boolean = true,
 ) {
     val context = LocalContext.current
-
-    val isTrendHorizontalLinesEnabled = SettingsManager.getInstance(context).isTrendHorizontalLinesEnabled
 
     val startingDate = remember(theDay) {
         theDay.toTimezoneSpecificHour(location.timeZone, 0)
@@ -226,7 +226,7 @@ fun BreezyLineChart(
                                     it.value at it.key
                                 }
                             },
-                            areaFill = if (index == 0) {
+                            areaFill = if (fillFirstSeries && index == 0) {
                                 LineCartesianLayer.AreaFill.colorScale(
                                     if (context.isRtl) {
                                         Axis.Position.Vertical.Start
@@ -281,7 +281,7 @@ fun BreezyLineChart(
             persistentMarkers = topIconMarker?.let { iconMarker ->
                 { _ -> topIconValues.forEach { iconMarker at it } }
             },
-            decorations = if (isTrendHorizontalLinesEnabled) {
+            decorations = if (showReferenceLines) {
                 trendHorizontalLines.entries.map { line ->
                     HorizontalLine(
                         y = { line.key },

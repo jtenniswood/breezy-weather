@@ -44,6 +44,7 @@ data class OpenMeteoFlightHourly(
     @SerialName("wind_speed_80m") val wind80m: List<Double?> = emptyList(),
     @SerialName("wind_speed_120m") val wind120m: List<Double?> = emptyList(),
     @SerialName("wind_gusts_10m") val gusts10m: List<Double?> = emptyList(),
+    @SerialName("wind_direction_10m") val direction10m: List<Int?> = emptyList(),
     @SerialName("weather_code") val weatherCode: List<Int?> = emptyList(),
     val precipitation: List<Double?> = emptyList(),
 )

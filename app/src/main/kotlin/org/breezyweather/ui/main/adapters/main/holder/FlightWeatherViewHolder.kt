@@ -45,6 +45,7 @@ import org.breezyweather.common.extensions.getThemeColor
 import org.breezyweather.sources.openmeteo.OpenMeteoService
 import org.breezyweather.sources.openmeteo.json.OpenMeteoFlightForecast
 import org.breezyweather.ui.main.MainActivity
+import org.breezyweather.ui.main.flight.FlightForecastActivity
 import org.breezyweather.ui.main.flight.FlightWindPanel
 import org.breezyweather.ui.main.flight.currentForFlight
 import org.breezyweather.ui.main.flight.hoursForFlight
@@ -71,7 +72,9 @@ class FlightWeatherViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
         composeView.setContent {
             BreezyWeatherTheme(!ThemeManager.isLightTheme(activity, location)) {
                 CompositionLocalProvider(LocalContentColor provides bodyColor) {
-                    FlightWeatherContent(location, source, activity.lifecycle)
+                    FlightWeatherContent(location, source, activity.lifecycle) {
+                        FlightForecastActivity.open(activity, location)
+                    }
                 }
             }
         }
@@ -79,7 +82,12 @@ class FlightWeatherViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
 }
 
 @Composable
-private fun FlightWeatherContent(location: Location, source: OpenMeteoService?, lifecycle: Lifecycle) {
+private fun FlightWeatherContent(
+    location: Location,
+    source: OpenMeteoService?,
+    lifecycle: Lifecycle,
+    openForecast: () -> Unit,
+) {
     val latitude = location.latitude
     val longitude = location.longitude
     var requested by remember(latitude, longitude, location.forecastSource) {
@@ -133,7 +141,8 @@ private fun FlightWeatherContent(location: Location, source: OpenMeteoService?, 
             FlightWindPanel(
                 current = flightForecast.currentForFlight(forecastTime),
                 hours = flightForecast.hoursForFlight(forecastTime),
-                timeFormat = timeFormat
+                timeFormat = timeFormat,
+                openForecast = openForecast
             )
         }
     }

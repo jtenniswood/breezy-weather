@@ -105,10 +105,12 @@ internal fun OpenMeteoFlightForecast.currentForFlight(now: Long): FlightWeather?
         )
     }
 
-internal fun OpenMeteoFlightForecast.hoursForFlight(now: Long): List<FlightWeather> {
+internal fun OpenMeteoFlightForecast.hoursForFlight(now: Long): List<FlightWeather> =
+    flightHours().filter { it.time > now && it.time <= now + FORECAST_SECONDS }
+
+internal fun OpenMeteoFlightForecast.flightHours(): List<FlightWeather> {
     val hours = hourly ?: return emptyList()
-    return hours.time.mapIndexedNotNull { index, time ->
-        if (time <= now || time > now + FORECAST_SECONDS) return@mapIndexedNotNull null
+    return hours.time.mapIndexed { index, time ->
         FlightWeather(
             time,
             hours.wind10m.getOrNull(index),
@@ -116,7 +118,8 @@ internal fun OpenMeteoFlightForecast.hoursForFlight(now: Long): List<FlightWeath
             hours.wind120m.getOrNull(index),
             hours.gusts10m.getOrNull(index),
             hours.weatherCode.getOrNull(index),
-            hours.precipitation.getOrNull(index)
+            hours.precipitation.getOrNull(index),
+            hours.direction10m.getOrNull(index)
         )
     }
 }

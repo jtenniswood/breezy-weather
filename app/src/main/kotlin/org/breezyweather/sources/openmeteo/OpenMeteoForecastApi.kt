@@ -26,12 +26,16 @@ import retrofit2.http.Query
  * Open-Meteo API
  */
 interface OpenMeteoForecastApi {
-    @GET("v1/forecast?timeformat=unixtime&wind_speed_unit=ms&forecast_hours=25")
+    @GET("v1/forecast?timeformat=unixtime&wind_speed_unit=ms")
     suspend fun getFlightWeather(
         @Query("latitude") latitude: Double,
         @Query("longitude") longitude: Double,
         @Query("current") current: String,
         @Query("hourly") hourly: String,
+        @Query("forecast_hours") forecastHours: Int?,
+        @Query("forecast_days") forecastDays: Int?,
+        @Query("past_days") pastDays: Int?,
+        @Query("timezone") timeZone: String?,
     ): OpenMeteoFlightForecast
 
     @GET("v1/forecast?timezone=auto&timeformat=unixtime")
