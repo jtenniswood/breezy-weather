@@ -54,12 +54,7 @@ internal data class FlightWeather(
         get() {
             val speeds = listOf(wind10m, wind60m, wind120m, gusts10m)
             val peak = speeds.filterNotNull().maxOrNull()
-            return when {
-                peak != null && peak >= AVATA_2_WIND_LIMIT -> WindStatus.AtLimit
-                peak != null && peak >= WIND_CAUTION -> WindStatus.Caution
-                speeds.any { it == null } -> WindStatus.Incomplete
-                else -> WindStatus.BelowCaution
-            }
+            return windStatusForSpeed(peak, incomplete = speeds.any { it == null })
         }
 
     val windIncomplete: Boolean
@@ -103,4 +98,11 @@ internal fun OpenMeteoFlightForecast.hoursForFlight(now: Long): List<FlightWeath
             hours.precipitation.getOrNull(index)
         )
     }
+}
+
+internal fun windStatusForSpeed(speed: Double?, incomplete: Boolean = speed == null): WindStatus = when {
+    speed != null && speed >= AVATA_2_WIND_LIMIT -> WindStatus.AtLimit
+    speed != null && speed >= WIND_CAUTION -> WindStatus.Caution
+    incomplete -> WindStatus.Incomplete
+    else -> WindStatus.BelowCaution
 }
