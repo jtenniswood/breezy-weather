@@ -18,6 +18,8 @@ package org.breezyweather.domain.settings
 
 import android.content.Context
 import android.os.Build
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import org.breezyweather.BreezyWeather
 import org.breezyweather.BuildConfig
 import org.breezyweather.common.bus.EventBus
@@ -58,7 +60,7 @@ class SettingsManager private constructor(
             return instance!!
         }
 
-        const val DEFAULT_CARD_DISPLAY = "nowcast" +
+        const val DEFAULT_CARD_DISPLAY = "flight_weather&nowcast" +
             "&daily_forecast" +
             "&hourly_forecast" +
             "&precipitation" +
@@ -94,6 +96,28 @@ class SettingsManager private constructor(
     }
 
     private val config = ConfigStore(context)
+
+    init {
+        // The flight card was previously always shown. Add it once to any saved block layout.
+        if (!config.getBoolean("flight_weather_block_added", false)) {
+            val saved = config.getString("card_display", null)
+            val editor = config.edit()
+            val flight = CardDisplay.CARD_FLIGHT_WEATHER
+            if (saved != null && flight.id !in saved.split("&")) {
+                val updated = if (saved.isEmpty()) flight.id else flight.id + "&" + saved
+                editor.putString("card_display", updated)
+            }
+            editor.putBoolean("flight_weather_block_added", true).apply()
+        }
+    }
+
+    private val selectedDrone = MutableStateFlow(DroneModel.fromPreference(config.getString("flight_drone", null)))
+    internal val flightDrone = selectedDrone.asStateFlow()
+
+    internal fun selectFlightDrone(drone: DroneModel) {
+        config.edit().putString("flight_drone", drone.name).apply()
+        selectedDrone.value = drone
+    }
 
     // App updates
     var lastVersionCode: Int

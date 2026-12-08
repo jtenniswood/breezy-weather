@@ -20,11 +20,14 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.core.content.IntentCompat
 import breezyweather.domain.location.model.Location
 import dagger.hilt.android.AndroidEntryPoint
 import org.breezyweather.common.activities.BreezyActivity
 import org.breezyweather.common.extensions.setSystemBarStyle
+import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.sources.openmeteo.OpenMeteoService
 import org.breezyweather.ui.theme.ThemeManager
 import org.breezyweather.ui.theme.compose.BreezyWeatherTheme
@@ -46,8 +49,9 @@ class FlightForecastActivity : BreezyActivity() {
         val lightTheme = ThemeManager.isLightTheme(this, location)
         window.setSystemBarStyle(lightTheme)
         setContent {
+            val drone by SettingsManager.getInstance(this).flightDrone.collectAsState()
             BreezyWeatherTheme(!lightTheme) {
-                FlightForecastScreen(location, source, onBack = ::finish)
+                FlightForecastScreen(location, source, drone, onBack = ::finish)
             }
         }
     }

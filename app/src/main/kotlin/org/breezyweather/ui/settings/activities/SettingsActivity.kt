@@ -49,6 +49,7 @@ import org.breezyweather.sources.SourceManager
 import org.breezyweather.ui.settings.compose.AppearanceSettingsScreen
 import org.breezyweather.ui.settings.compose.BackgroundSettingsScreen
 import org.breezyweather.ui.settings.compose.DebugSettingsScreen
+import org.breezyweather.ui.settings.compose.DroneSettingsScreen
 import org.breezyweather.ui.settings.compose.LocationSettingsScreen
 import org.breezyweather.ui.settings.compose.MainScreenSettingsScreen
 import org.breezyweather.ui.settings.compose.ModulesSettingsScreen
@@ -245,6 +246,9 @@ class SettingsActivity : BreezyActivity() {
                         }
                     }
                 )
+            }
+            composable(SettingsScreenRouter.Drone.route) {
+                DroneSettingsScreen(onNavigateBack = onBack)
             }
             composable(SettingsScreenRouter.MainScreen.route) {
                 MainScreenSettingsScreen(

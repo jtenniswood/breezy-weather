@@ -16,10 +16,9 @@
 
 package org.breezyweather.ui.main.flight
 
+import org.breezyweather.domain.settings.DroneModel
 import org.breezyweather.sources.openmeteo.json.OpenMeteoFlightForecast
 
-internal const val WIND_CAUTION = 8.0
-internal const val AVATA_2_WIND_LIMIT = 10.7
 private const val FORECAST_SECONDS = 24 * 60 * 60
 private const val CURRENT_MAX_AGE_SECONDS = 15 * 60L
 private val adverseWeatherCodes = setOf(
@@ -51,22 +50,13 @@ internal data class FlightWeather(
     val precipitation: Double?,
     val direction10m: Int? = null,
 ) {
-    val wind60m: Double?
-        get() = if (wind10m != null && wind80m != null) {
-            wind10m + (wind80m - wind10m) * (50.0 / 70.0)
-        } else {
-            null
-        }
-
-    val windStatus: WindStatus
-        get() {
-            val speeds = listOf(wind10m, wind60m, wind120m, gusts10m)
-            val peak = speeds.filterNotNull().maxOrNull()
-            return windStatusForSpeed(peak, incomplete = speeds.any { it == null })
-        }
+    fun windStatus(drone: DroneModel): WindStatus {
+        val peak = listOfNotNull(wind10m, wind80m, wind120m, gusts10m).maxOrNull()
+        return windStatusForSpeed(peak, drone, incomplete = windIncomplete)
+    }
 
     val windIncomplete: Boolean
-        get() = wind10m == null || wind60m == null || wind120m == null || gusts10m == null
+        get() = wind10m == null || wind80m == null || wind120m == null || gusts10m == null
 
     val adverseWeather: Boolean?
         get() = when {
@@ -77,9 +67,9 @@ internal data class FlightWeather(
         }
 }
 
-internal fun FlightWeather?.assessFlight(): FlightAssessment {
+internal fun FlightWeather?.assessFlight(drone: DroneModel): FlightAssessment {
     if (this == null) return FlightAssessment.Unknown
-    val status = windStatus
+    val status = windStatus(drone)
     val weather = adverseWeather
     return when {
         status == WindStatus.AtLimit -> FlightAssessment.WindLimit
@@ -124,9 +114,17 @@ internal fun OpenMeteoFlightForecast.flightHours(): List<FlightWeather> {
     }
 }
 
-internal fun windStatusForSpeed(speed: Double?, incomplete: Boolean = speed == null): WindStatus = when {
-    speed != null && speed >= AVATA_2_WIND_LIMIT -> WindStatus.AtLimit
-    speed != null && speed >= WIND_CAUTION -> WindStatus.Caution
-    incomplete -> WindStatus.Incomplete
-    else -> WindStatus.BelowCaution
+internal fun windStatusForSpeed(
+    speed: Double?,
+    drone: DroneModel,
+    incomplete: Boolean = speed == null,
+): WindStatus {
+    val limit = drone.windLimit ?: return WindStatus.Incomplete
+    val caution = requireNotNull(drone.cautionWind)
+    return when {
+        speed != null && speed >= limit -> WindStatus.AtLimit
+        speed != null && speed >= caution -> WindStatus.Caution
+        incomplete -> WindStatus.Incomplete
+        else -> WindStatus.BelowCaution
+    }
 }

@@ -53,6 +53,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.breezyweather.R
 import org.breezyweather.common.extensions.toTimezoneSpecificHour
+import org.breezyweather.domain.settings.DroneModel
 import org.breezyweather.sources.openmeteo.OpenMeteoService
 import org.breezyweather.ui.common.widgets.Material3Scaffold
 import org.breezyweather.ui.common.widgets.insets.BWCenterAlignedTopAppBar
@@ -60,7 +61,12 @@ import org.breezyweather.ui.details.DailyPagerIndicator
 import java.util.Date
 
 @Composable
-internal fun FlightForecastScreen(location: Location, source: OpenMeteoService, onBack: () -> Unit) {
+internal fun FlightForecastScreen(
+    location: Location,
+    source: OpenMeteoService,
+    drone: DroneModel,
+    onBack: () -> Unit,
+) {
     var hours by remember { mutableStateOf<List<FlightWeather>?>(null) }
     var attempt by remember { mutableStateOf(0) }
 
@@ -91,14 +97,14 @@ internal fun FlightForecastScreen(location: Location, source: OpenMeteoService, 
                     Text(stringResource(R.string.flight_weather_unavailable))
                     TextButton(onClick = { attempt++ }) { Text(stringResource(R.string.flight_weather_retry)) }
                 }
-                else -> FlightDays(location, forecast)
+                else -> FlightDays(location, forecast, drone)
             }
         }
     }
 }
 
 @Composable
-private fun FlightDays(location: Location, hours: List<FlightWeather>) {
+private fun FlightDays(location: Location, hours: List<FlightWeather>, drone: DroneModel) {
     val days = remember(location.timeZone, hours) {
         hours.sortedBy { it.time }.groupBy { Date(it.time * 1_000).toTimezoneSpecificHour(location.timeZone, 0) }
     }
@@ -114,13 +120,13 @@ private fun FlightDays(location: Location, hours: List<FlightWeather>) {
         }, todayIndex = today)
         HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { index ->
             val day = dates[index]
-            FlightDay(location, day, days.getValue(day))
+            FlightDay(location, day, days.getValue(day), drone)
         }
     }
 }
 
 @Composable
-private fun FlightDay(location: Location, day: Date, hours: List<FlightWeather>) {
+private fun FlightDay(location: Location, day: Date, hours: List<FlightWeather>, drone: DroneModel) {
     val context = LocalContext.current
     val spacing = dimensionResource(R.dimen.small_margin)
     val timeFormat = remember(context, location.timeZone) {
@@ -150,6 +156,9 @@ private fun FlightDay(location: Location, day: Date, hours: List<FlightWeather>)
         contentPadding = PaddingValues(dimensionResource(R.dimen.normal_margin)),
         verticalArrangement = Arrangement.spacedBy(spacing)
     ) {
+        item {
+            Text(drone.displayName, style = MaterialTheme.typography.labelMedium)
+        }
         item {
             val displayed = selected?.let(::listOf) ?: hours
             val peaks = WindSeries.entries.filter { it != WindSeries.Gusts }.mapNotNull { series ->
@@ -189,12 +198,12 @@ private fun FlightDay(location: Location, day: Date, hours: List<FlightWeather>)
             ChartLegend(colours)
         }
         item {
-            FlightChart(location, day, hours, colours, listener = listener)
+            FlightChart(location, day, hours, colours, drone, listener)
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (selected != null) {
-                    val assessment = selected.assessFlight()
+                    val assessment = selected.assessFlight(drone)
                     Text(
                         text = stringResource(assessment.detailTitle),
                         color = assessment.detailColor(),
@@ -202,12 +211,12 @@ private fun FlightDay(location: Location, day: Date, hours: List<FlightWeather>)
                     )
                 } else {
                     val avoid = hours.firstOrNull {
-                        val assessment = it.assessFlight()
+                        val assessment = it.assessFlight(drone)
                         assessment == FlightAssessment.WindLimit || assessment == FlightAssessment.AdverseWeather
                     }
-                    val caution = hours.firstOrNull { it.assessFlight() == FlightAssessment.Caution }
+                    val caution = hours.firstOrNull { it.assessFlight(drone) == FlightAssessment.Caution }
                     listOfNotNull(avoid, caution).sortedBy { it.time }.forEach { warning ->
-                        val assessment = warning.assessFlight()
+                        val assessment = warning.assessFlight(drone)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing)) {
                             Text(
                                 text = stringResource(assessment.detailTitle),
@@ -229,7 +238,7 @@ private fun FlightDay(location: Location, day: Date, hours: List<FlightWeather>)
             Text(stringResource(R.string.flight_weather_hourly_readings), style = MaterialTheme.typography.titleMedium)
         }
         item {
-            HourlyWindTable(hours, timeFormat)
+            HourlyWindTable(hours, timeFormat, drone)
         }
         item {
             Text(stringResource(R.string.flight_weather_chart_source), style = MaterialTheme.typography.bodySmall)

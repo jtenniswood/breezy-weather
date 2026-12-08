@@ -22,6 +22,7 @@ import androidx.annotation.StringRes
 import org.breezyweather.R
 import org.breezyweather.common.options.BaseEnum
 import org.breezyweather.common.utils.helpers.IntentHelper
+import org.breezyweather.ui.settings.compose.SettingsScreenRouter
 
 enum class CardDisplay(
     override val id: String,
@@ -29,6 +30,11 @@ enum class CardDisplay(
     val configure: ((Activity) -> Unit)? = null,
 ) : BaseEnum {
 
+    CARD_FLIGHT_WEATHER(
+        "flight_weather",
+        R.string.flight_weather_title,
+        { activity -> IntentHelper.startSettingsActivity(activity, SettingsScreenRouter.Drone.route) }
+    ),
     CARD_NOWCAST("nowcast", R.string.precipitation_nowcasting),
     CARD_DAILY_FORECAST(
         "daily_forecast",

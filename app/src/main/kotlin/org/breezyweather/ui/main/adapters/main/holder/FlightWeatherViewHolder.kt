@@ -19,6 +19,7 @@ package org.breezyweather.ui.main.adapters.main.holder
 import android.text.format.DateFormat
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import android.widget.TextView
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
@@ -26,6 +27,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,6 +45,8 @@ import kotlinx.coroutines.delay
 import org.breezyweather.R
 import org.breezyweather.common.activities.BreezyActivity
 import org.breezyweather.common.extensions.getThemeColor
+import org.breezyweather.domain.settings.DroneModel
+import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.sources.openmeteo.OpenMeteoService
 import org.breezyweather.sources.openmeteo.json.OpenMeteoFlightForecast
 import org.breezyweather.ui.main.MainActivity
@@ -57,6 +62,7 @@ import java.text.SimpleDateFormat
 class FlightWeatherViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
     LayoutInflater.from(parent.context).inflate(R.layout.container_main_flight_weather, parent, false)
 ) {
+    private val aircraft: TextView = itemView.findViewById(R.id.flight_weather_subtitle)
     private val composeView: ComposeView = itemView.findViewById(R.id.flight_weather_content)
 
     override fun onBindView(
@@ -67,14 +73,17 @@ class FlightWeatherViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
         itemAnimationEnabled: Boolean,
     ) {
         super.onBindView(activity, location, provider, listAnimationEnabled, itemAnimationEnabled)
+        itemView.setOnClickListener { FlightForecastActivity.open(activity, location) }
         val source = (activity as MainActivity).sourceManager.getWeatherSource("openmeteo") as? OpenMeteoService
         val bodyColor = Color(composeView.context.getThemeColor(R.attr.colorBodyText))
+        val settings = SettingsManager.getInstance(activity)
+        aircraft.text = settings.flightDrone.value.displayName
         composeView.setContent {
+            val drone by settings.flightDrone.collectAsState()
+            SideEffect { aircraft.text = drone.displayName }
             BreezyWeatherTheme(!ThemeManager.isLightTheme(activity, location)) {
                 CompositionLocalProvider(LocalContentColor provides bodyColor) {
-                    FlightWeatherContent(location, source, activity.lifecycle) {
-                        FlightForecastActivity.open(activity, location)
-                    }
+                    FlightWeatherContent(location, source, activity.lifecycle, drone)
                 }
             }
         }
@@ -86,7 +95,7 @@ private fun FlightWeatherContent(
     location: Location,
     source: OpenMeteoService?,
     lifecycle: Lifecycle,
-    openForecast: () -> Unit,
+    drone: DroneModel,
 ) {
     val latitude = location.latitude
     val longitude = location.longitude
@@ -139,10 +148,10 @@ private fun FlightWeatherContent(
                 }
             }
             FlightWindPanel(
+                drone = drone,
                 current = flightForecast.currentForFlight(forecastTime),
                 hours = flightForecast.hoursForFlight(forecastTime),
-                timeFormat = timeFormat,
-                openForecast = openForecast
+                timeFormat = timeFormat
             )
         }
     }
