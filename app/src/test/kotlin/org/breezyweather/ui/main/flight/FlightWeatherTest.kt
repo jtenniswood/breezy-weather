@@ -31,7 +31,7 @@ class FlightWeatherTest {
     private val calm = FlightWeather(
         time = 60_000L,
         wind10m = 2.0,
-        wind80m = 9.0,
+        wind80m = 7.0,
         wind120m = 7.0,
         gusts10m = 5.0,
         weatherCode = 0,
@@ -40,8 +40,8 @@ class FlightWeatherTest {
 
     @Test
     fun windCautionUsesAltitudeAndSurfaceGusts() {
-        assertEquals(7.0, requireNotNull(calm.wind60m), 0.001)
         assertEquals(WindStatus.BelowCaution, calm.windStatus(avata))
+        assertEquals(WindStatus.Caution, calm.copy(wind80m = 8.0).windStatus(avata))
         assertEquals(WindStatus.Caution, calm.copy(wind120m = 8.0).windStatus(avata))
         assertEquals(WindStatus.AtLimit, calm.copy(gusts10m = 10.7).windStatus(avata))
     }
@@ -49,9 +49,10 @@ class FlightWeatherTest {
     @Test
     fun missingWindDoesNotSuppressAKnownLimit() {
         val incomplete = calm.copy(wind80m = null)
-        assertNull(incomplete.wind60m)
+        assertTrue(incomplete.windIncomplete)
         assertEquals(WindStatus.Incomplete, incomplete.windStatus(avata))
         assertEquals(WindStatus.AtLimit, incomplete.copy(wind120m = 11.0).windStatus(avata))
+        assertEquals(WindStatus.AtLimit, calm.copy(wind10m = null, wind80m = 10.7).windStatus(avata))
     }
 
     @Test

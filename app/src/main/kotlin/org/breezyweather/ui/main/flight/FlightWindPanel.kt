@@ -103,7 +103,7 @@ private fun CurrentWind(weather: FlightWeather, drone: DroneModel) {
     val spacing = dimensionResource(R.dimen.small_margin)
     Row(horizontalArrangement = Arrangement.spacedBy(spacing)) {
         WindTile(R.string.flight_weather_height_10m, weather.wind10m, drone, Modifier.weight(1f))
-        WindTile(R.string.flight_weather_height_60m, weather.wind60m, drone, Modifier.weight(1f))
+        WindTile(R.string.flight_weather_height_80m, weather.wind80m, drone, Modifier.weight(1f))
         WindTile(R.string.flight_weather_height_120m, weather.wind120m, drone, Modifier.weight(1f))
     }
     if (weather.windIncomplete && weather.windStatus(drone) != WindStatus.Incomplete) {
@@ -200,7 +200,7 @@ internal fun HourlyWindTable(hours: List<FlightWeather>, timeFormat: DateFormat,
             time = stringResource(R.string.flight_weather_speed_unit),
             values = listOf(
                 stringResource(R.string.flight_weather_height_10m),
-                stringResource(R.string.flight_weather_height_60m_short),
+                stringResource(R.string.flight_weather_height_80m),
                 stringResource(R.string.flight_weather_height_120m),
                 stringResource(R.string.flight_weather_gusts_short)
             )
@@ -211,7 +211,7 @@ internal fun HourlyWindTable(hours: List<FlightWeather>, timeFormat: DateFormat,
                 time = timeFormat.at(hour.time),
                 values = listOf(
                     speedText(hour.wind10m),
-                    speedText(hour.wind60m),
+                    speedText(hour.wind80m),
                     speedText(hour.wind120m),
                     speedText(hour.gusts10m)
                 ),
@@ -259,7 +259,7 @@ private fun HourlyWindRow(
         }
         val accessibleLabels = listOf(
             stringResource(R.string.flight_weather_height_10m),
-            stringResource(R.string.flight_weather_height_60m),
+            stringResource(R.string.flight_weather_height_80m),
             stringResource(R.string.flight_weather_height_120m),
             stringResource(R.string.flight_weather_gusts_short)
         )

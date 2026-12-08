@@ -13,8 +13,7 @@
     <string name="flight_weather_wind_at_limit">DJI wind limit</string>
     <string name="flight_weather_wind_incomplete">Wind data incomplete</string>
     <string name="flight_weather_height_10m">10 m</string>
-    <string name="flight_weather_height_60m">60 m est.</string>
-    <string name="flight_weather_height_60m_short">60 m*</string>
+    <string name="flight_weather_height_80m">80 m</string>
     <string name="flight_weather_height_120m">120 m</string>
     <string name="flight_weather_gusts_short">Gusts</string>
     <string name="flight_weather_speed">%1$.1f</string>
@@ -42,7 +41,7 @@
     <string name="flight_weather_axis_speed">%1$.0f m/s</string>
     <string name="flight_weather_avoid_wind">Avoid flying · DJI wind limit</string>
     <string name="flight_weather_avoid_weather">Avoid flying · Adverse weather</string>
-    <string name="flight_weather_chart_source">Open-Meteo (CC BY 4.0) · 60 m wind estimated from 10 m and 80 m</string>
+    <string name="flight_weather_chart_source">Open-Meteo model data (CC BY 4.0)</string>
     <string name="settings_drone">Drone</string>
     <string name="settings_drone_summary">Choose your DJI aircraft for Flight weather</string>
     <string name="settings_drone_search">Search DJI models</string>

@@ -50,20 +50,13 @@ internal data class FlightWeather(
     val precipitation: Double?,
     val direction10m: Int? = null,
 ) {
-    val wind60m: Double?
-        get() = if (wind10m != null && wind80m != null) {
-            wind10m + (wind80m - wind10m) * (50.0 / 70.0)
-        } else {
-            null
-        }
-
     fun windStatus(drone: DroneModel): WindStatus {
-        val peak = listOfNotNull(wind10m, wind60m, wind120m, gusts10m).maxOrNull()
+        val peak = listOfNotNull(wind10m, wind80m, wind120m, gusts10m).maxOrNull()
         return windStatusForSpeed(peak, drone, incomplete = windIncomplete)
     }
 
     val windIncomplete: Boolean
-        get() = wind10m == null || wind60m == null || wind120m == null || gusts10m == null
+        get() = wind10m == null || wind80m == null || wind120m == null || gusts10m == null
 
     val adverseWeather: Boolean?
         get() = when {
