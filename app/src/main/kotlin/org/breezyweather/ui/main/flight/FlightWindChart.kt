@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -103,6 +104,7 @@ internal fun FlightChart(
     colours: Map<WindSeries, Color>,
     listener: CartesianMarkerVisibilityListener? = null,
     timeRange: LongRange? = null,
+    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val segments = remember(hours) {
@@ -122,7 +124,10 @@ internal fun FlightChart(
         }
     }
     if (segments.isEmpty()) {
-        Text(stringResource(R.string.flight_weather_hourly_unavailable))
+        Text(
+            text = stringResource(R.string.flight_weather_hourly_unavailable),
+            modifier = modifier.fillMaxWidth().heightIn(min = 48.dp)
+        )
         return
     }
     val producer = remember(day) { CartesianChartModelProducer() }
@@ -191,6 +196,6 @@ internal fun FlightChart(
         },
         chartHeight = if (compact) 152.dp else null,
         lineThickness = if (compact) 2.5.dp else 5.dp,
-        modifier = Modifier.fillMaxWidth().semantics { contentDescription = description }
+        modifier = modifier.fillMaxWidth().semantics { contentDescription = description }
     )
 }
