@@ -203,7 +203,7 @@ class MainAdapter(
         ViewType.SUN -> SunViewHolder(parent)
         ViewType.MOON -> MoonViewHolder(parent)
         ViewType.CLOCK -> ClockViewHolder(parent)
-        ViewType.FLIGHT_WEATHER -> FlightWeatherViewHolder(ComposeView(parent.context))
+        ViewType.FLIGHT_WEATHER -> FlightWeatherViewHolder(parent)
         ViewType.FOOTER -> FooterViewHolder(ComposeView(parent.context))
         else -> FooterViewHolder(ComposeView(parent.context))
     }

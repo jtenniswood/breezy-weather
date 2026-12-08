@@ -16,37 +16,39 @@
 
 package org.breezyweather.ui.main.adapters.main.holder
 
-import android.content.Context
 import android.text.format.DateFormat
+import android.view.LayoutInflater
+import android.view.ViewGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import breezyweather.domain.location.model.Location
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import org.breezyweather.R
+import org.breezyweather.common.activities.BreezyActivity
+import org.breezyweather.common.extensions.getThemeColor
 import org.breezyweather.sources.openmeteo.OpenMeteoService
 import org.breezyweather.sources.openmeteo.json.OpenMeteoFlightForecast
 import org.breezyweather.ui.main.MainActivity
@@ -62,30 +64,33 @@ import org.breezyweather.ui.theme.resource.providers.ResourceProvider
 import java.text.SimpleDateFormat
 import java.util.Date
 
-class FlightWeatherViewHolder(
-    private val composeView: ComposeView,
-) : AbstractMainViewHolder(composeView) {
+class FlightWeatherViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
+    LayoutInflater.from(parent.context).inflate(R.layout.container_main_flight_weather, parent, false)
+) {
+    private val composeView: ComposeView = itemView.findViewById(R.id.flight_weather_content)
 
     override fun onBindView(
-        context: Context,
+        activity: BreezyActivity,
         location: Location,
         provider: ResourceProvider,
         listAnimationEnabled: Boolean,
         itemAnimationEnabled: Boolean,
     ) {
-        super.onBindView(context, location, provider, listAnimationEnabled, itemAnimationEnabled)
-        val activity = context as MainActivity
-        val source = activity.sourceManager.getWeatherSource("openmeteo") as? OpenMeteoService
+        super.onBindView(activity, location, provider, listAnimationEnabled, itemAnimationEnabled)
+        val source = (activity as MainActivity).sourceManager.getWeatherSource("openmeteo") as? OpenMeteoService
+        val bodyColor = Color(composeView.context.getThemeColor(R.attr.colorBodyText))
         composeView.setContent {
-            BreezyWeatherTheme(!ThemeManager.isLightTheme(context, location)) {
-                FlightWeatherCard(location, source, activity.lifecycle)
+            BreezyWeatherTheme(!ThemeManager.isLightTheme(activity, location)) {
+                CompositionLocalProvider(LocalContentColor provides bodyColor) {
+                    FlightWeatherContent(location, source, activity.lifecycle)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun FlightWeatherCard(location: Location, source: OpenMeteoService?, lifecycle: Lifecycle) {
+private fun FlightWeatherContent(location: Location, source: OpenMeteoService?, lifecycle: Lifecycle) {
     val latitude = location.latitude
     val longitude = location.longitude
     var requested by remember(latitude, longitude, location.forecastSource) {
@@ -117,95 +122,86 @@ private fun FlightWeatherCard(location: Location, source: OpenMeteoService?, lif
         }
     }
 
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.flight_weather_title),
-                modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleLarge
-            )
-            Text(stringResource(R.string.flight_weather_aircraft), style = MaterialTheme.typography.labelLarge)
-
-            val flightForecast = forecast
-            when {
-                source == null -> Text(stringResource(R.string.flight_weather_unavailable))
-                !requested -> TextButton(onClick = { requested = true }) {
-                    Text(stringResource(R.string.flight_weather_load))
-                }
-                failed -> {
-                    Text(stringResource(R.string.flight_weather_unavailable))
-                    TextButton(onClick = { refresh++ }) { Text(stringResource(R.string.flight_weather_retry)) }
-                }
-                flightForecast == null -> Text(stringResource(R.string.flight_weather_loading))
-                else -> {
-                    val context = LocalContext.current
-                    val timeFormat = remember(context, location.timeZone) {
-                        val locale = context.resources.configuration.locales[0]
-                        val skeleton = if (DateFormat.is24HourFormat(context)) "EEEHm" else "EEEhm"
-                        SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, skeleton), locale).apply {
-                            timeZone = location.timeZone
-                        }
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.small_margin))
+    ) {
+        val flightForecast = forecast
+        when {
+            source == null -> Text(stringResource(R.string.flight_weather_unavailable))
+            !requested -> TextButton(onClick = { requested = true }) {
+                Text(stringResource(R.string.flight_weather_load))
+            }
+            failed -> {
+                Text(stringResource(R.string.flight_weather_unavailable))
+                TextButton(onClick = { refresh++ }) { Text(stringResource(R.string.flight_weather_retry)) }
+            }
+            flightForecast == null -> Text(stringResource(R.string.flight_weather_loading))
+            else -> {
+                val context = LocalContext.current
+                val timeFormat = remember(context, location.timeZone) {
+                    val locale = context.resources.configuration.locales[0]
+                    val skeleton = if (DateFormat.is24HourFormat(context)) "EEEHm" else "EEEhm"
+                    SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, skeleton), locale).apply {
+                        timeZone = location.timeZone
                     }
-                    val current = flightForecast.currentForFlight(forecastTime)
-                    val hours = flightForecast.hoursForFlight(forecastTime)
-                    if (current == null) {
-                        Text(stringResource(R.string.flight_weather_current_unavailable))
-                    } else {
+                }
+                val current = flightForecast.currentForFlight(forecastTime)
+                val hours = flightForecast.hoursForFlight(forecastTime)
+                if (current == null) {
+                    Text(stringResource(R.string.flight_weather_current_unavailable))
+                } else {
+                    Text(
+                        stringResource(
+                            R.string.flight_weather_current_at,
+                            timeFormat.format(Date(current.time * 1_000))
+                        ),
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                    FlightConditions(current)
+                }
+
+                val caution = hours.firstOrNull { it.windStatus == WindStatus.Caution }
+                val atLimit = hours.firstOrNull { it.windStatus == WindStatus.AtLimit }
+                caution?.let {
+                    Text(
+                        stringResource(R.string.flight_weather_caution_at, timeFormat.format(Date(it.time * 1_000)))
+                    )
+                }
+                atLimit?.let {
+                    Text(
+                        stringResource(R.string.flight_weather_limit_at, timeFormat.format(Date(it.time * 1_000))),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+                if (hours.isEmpty()) {
+                    Text(stringResource(R.string.flight_weather_hourly_unavailable))
+                } else {
+                    TextButton(onClick = { expanded = !expanded }) {
                         Text(
                             stringResource(
-                                R.string.flight_weather_current_at,
-                                timeFormat.format(Date(current.time * 1_000))
-                            ),
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                        FlightConditions(current)
-                    }
-
-                    val caution = hours.firstOrNull { it.windStatus == WindStatus.Caution }
-                    val atLimit = hours.firstOrNull { it.windStatus == WindStatus.AtLimit }
-                    caution?.let {
-                        Text(
-                            stringResource(R.string.flight_weather_caution_at, timeFormat.format(Date(it.time * 1_000)))
-                        )
-                    }
-                    atLimit?.let {
-                        Text(
-                            stringResource(R.string.flight_weather_limit_at, timeFormat.format(Date(it.time * 1_000))),
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
-                    if (hours.isEmpty()) {
-                        Text(stringResource(R.string.flight_weather_hourly_unavailable))
-                    } else {
-                        TextButton(onClick = { expanded = !expanded }) {
-                            Text(
-                                stringResource(
-                                    if (expanded) R.string.flight_weather_hide_hours else R.string.flight_weather_hours
-                                )
+                                if (expanded) R.string.flight_weather_hide_hours else R.string.flight_weather_hours
                             )
-                        }
-                        if (expanded) {
-                            for (hour in hours) {
-                                HorizontalDivider()
-                                Text(
-                                    timeFormat.format(Date(hour.time * 1_000)),
-                                    style = MaterialTheme.typography.labelLarge
-                                )
-                                FlightConditions(hour)
-                            }
+                        )
+                    }
+                    if (expanded) {
+                        for (hour in hours) {
+                            HorizontalDivider()
+                            Text(
+                                timeFormat.format(Date(hour.time * 1_000)),
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                            FlightConditions(hour)
                         }
                     }
                 }
             }
-            Text(
-                stringResource(R.string.flight_weather_limits, WIND_CAUTION, AVATA_2_WIND_LIMIT),
-                style = MaterialTheme.typography.bodySmall
-            )
-            Text(stringResource(R.string.flight_weather_source), style = MaterialTheme.typography.bodySmall)
         }
+        Text(
+            stringResource(R.string.flight_weather_limits, WIND_CAUTION, AVATA_2_WIND_LIMIT),
+            style = MaterialTheme.typography.bodySmall
+        )
+        Text(stringResource(R.string.flight_weather_source), style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -223,7 +219,7 @@ private fun FlightConditions(weather: FlightWeather) {
         color = if (weather.windStatus == WindStatus.AtLimit) {
             MaterialTheme.colorScheme.error
         } else {
-            MaterialTheme.colorScheme.onSurface
+            LocalContentColor.current
         }
     )
     if (weather.windIncomplete && weather.windStatus != WindStatus.Incomplete) {
@@ -247,7 +243,7 @@ private fun FlightConditions(weather: FlightWeather) {
 private fun FlightWindRow(label: Int, speed: Double?) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.small_margin))
     ) {
         Text(stringResource(label), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         Text(
