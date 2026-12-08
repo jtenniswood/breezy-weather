@@ -73,6 +73,7 @@ class FlightWeatherViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
         itemAnimationEnabled: Boolean,
     ) {
         super.onBindView(activity, location, provider, listAnimationEnabled, itemAnimationEnabled)
+        itemView.setOnClickListener { FlightForecastActivity.open(activity, location) }
         val source = (activity as MainActivity).sourceManager.getWeatherSource("openmeteo") as? OpenMeteoService
         val bodyColor = Color(composeView.context.getThemeColor(R.attr.colorBodyText))
         val settings = SettingsManager.getInstance(activity)
@@ -82,9 +83,7 @@ class FlightWeatherViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
             SideEffect { aircraft.text = drone.displayName }
             BreezyWeatherTheme(!ThemeManager.isLightTheme(activity, location)) {
                 CompositionLocalProvider(LocalContentColor provides bodyColor) {
-                    FlightWeatherContent(location, source, activity.lifecycle, drone) {
-                        FlightForecastActivity.open(activity, location)
-                    }
+                    FlightWeatherContent(location, source, activity.lifecycle, drone)
                 }
             }
         }
@@ -97,7 +96,6 @@ private fun FlightWeatherContent(
     source: OpenMeteoService?,
     lifecycle: Lifecycle,
     drone: DroneModel,
-    openForecast: () -> Unit,
 ) {
     val latitude = location.latitude
     val longitude = location.longitude
@@ -153,8 +151,7 @@ private fun FlightWeatherContent(
                 drone = drone,
                 current = flightForecast.currentForFlight(forecastTime),
                 hours = flightForecast.hoursForFlight(forecastTime),
-                timeFormat = timeFormat,
-                openForecast = openForecast
+                timeFormat = timeFormat
             )
         }
     }

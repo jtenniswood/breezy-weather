@@ -17,7 +17,6 @@
 package org.breezyweather.ui.main.flight
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,7 +45,6 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -64,7 +62,6 @@ internal fun FlightWindPanel(
     current: FlightWeather?,
     hours: List<FlightWeather>,
     timeFormat: DateFormat,
-    openForecast: () -> Unit,
 ) {
     val spacing = dimensionResource(R.dimen.small_margin)
     Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
@@ -78,13 +75,7 @@ internal fun FlightWindPanel(
         HorizontalDivider(modifier = Modifier.padding(top = 4.dp))
 
         Row(
-            modifier = Modifier.fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .clickable(
-                    role = Role.Button,
-                    onClickLabel = stringResource(R.string.flight_weather_open_forecast),
-                    onClick = openForecast
-                ),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             horizontalArrangement = Arrangement.spacedBy(spacing),
             verticalAlignment = Alignment.CenterVertically
         ) {
