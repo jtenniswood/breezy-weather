@@ -33,6 +33,14 @@ internal enum class WindStatus {
     Incomplete,
 }
 
+internal enum class FlightAssessment {
+    Favourable,
+    Caution,
+    WindLimit,
+    AdverseWeather,
+    Unknown,
+}
+
 internal data class FlightWeather(
     val time: Long,
     val wind10m: Double?,
@@ -67,6 +75,19 @@ internal data class FlightWeather(
             weatherCode != null && weatherCode in 0..3 && precipitation != null -> false
             else -> null
         }
+}
+
+internal fun FlightWeather?.assessFlight(): FlightAssessment {
+    if (this == null) return FlightAssessment.Unknown
+    val status = windStatus
+    val weather = adverseWeather
+    return when {
+        status == WindStatus.AtLimit -> FlightAssessment.WindLimit
+        weather == true -> FlightAssessment.AdverseWeather
+        status == WindStatus.Caution -> FlightAssessment.Caution
+        status == WindStatus.Incomplete || weather == null -> FlightAssessment.Unknown
+        else -> FlightAssessment.Favourable
+    }
 }
 
 internal fun OpenMeteoFlightForecast.currentForFlight(now: Long): FlightWeather? = current

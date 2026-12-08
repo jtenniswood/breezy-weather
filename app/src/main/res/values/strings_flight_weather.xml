@@ -30,9 +30,15 @@
     <string name="flight_weather_accessible_reading">%1$s, %2$s %3$s</string>
     <string name="flight_weather_speed_unit">m/s</string>
     <string name="flight_weather_speed_unavailable">—</string>
-    <string name="flight_weather_adverse">Adverse weather · Avoid flying</string>
     <string name="flight_weather_adverse_short">Adverse weather</string>
-    <string name="flight_weather_precipitation_unavailable">Weather data incomplete</string>
+    <string name="flight_weather_favourable">Favourable weather</string>
+    <string name="flight_weather_use_caution">Use caution</string>
+    <string name="flight_weather_avoid">Avoid flying</string>
+    <string name="flight_weather_check_conditions">Check conditions</string>
+    <string name="flight_weather_check_launch">Check conditions at launch</string>
+    <string name="flight_weather_wind_threshold">Wind or gusts ≥ %1$.1f m/s</string>
+    <string name="flight_weather_adverse_reason">Precipitation, fog or storms forecast</string>
+    <string name="flight_weather_data_incomplete">Current forecast incomplete or unavailable</string>
     <string name="flight_weather_limits">Caution starts at %1$.0f m/s. DJI’s maximum wind resistance is %2$.1f m/s. The wind status covers the strongest reading shown, including 10 m gusts. Check conditions and airspace at your flying site.</string>
     <string name="flight_weather_outlook_key">Each block in the strip represents one hour of wind forecast. The bars under current speeds show how close each reading is to the DJI limit.</string>
     <string name="flight_weather_source">Open-Meteo (CC BY 4.0) provides modeled wind at heights above ground. The 60 m readings (*) are estimated from the 10 m and 80 m forecasts. Gusts and direction are for 10 m. Adverse weather flags forecast precipitation, fog or thunderstorms.</string>

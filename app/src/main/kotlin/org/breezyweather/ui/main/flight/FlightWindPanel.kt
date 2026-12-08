@@ -28,7 +28,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -44,10 +46,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.breezyweather.R
@@ -60,18 +66,17 @@ internal fun FlightWindPanel(current: FlightWeather?, hours: List<FlightWeather>
     var showDetails by remember { mutableStateOf(false) }
     val spacing = dimensionResource(R.dimen.small_margin)
     Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
+        FlightVerdict(current.assessFlight())
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = if (current == null) {
-                        stringResource(R.string.flight_weather_wind_now)
-                    } else {
-                        stringResource(R.string.flight_weather_wind_now_at, timeFormat.at(current.time))
-                    },
-                    style = MaterialTheme.typography.titleSmall
-                )
-                if (current != null) StatusLabel(current.windStatus)
-            }
+            Text(
+                text = if (current == null) {
+                    stringResource(R.string.flight_weather_wind_now)
+                } else {
+                    stringResource(R.string.flight_weather_wind_now_at, timeFormat.at(current.time))
+                },
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleSmall
+            )
             IconButton(onClick = { showDetails = true }) {
                 Icon(Icons.Outlined.Info, contentDescription = stringResource(R.string.flight_weather_details))
             }
@@ -161,15 +166,6 @@ private fun CurrentWind(weather: FlightWeather) {
     }
     if (weather.windIncomplete && weather.windStatus != WindStatus.Incomplete) {
         Text(stringResource(R.string.flight_weather_wind_incomplete), style = MaterialTheme.typography.labelMedium)
-    }
-    when (weather.adverseWeather) {
-        true -> Text(
-            stringResource(R.string.flight_weather_adverse),
-            color = MaterialTheme.colorScheme.error,
-            style = MaterialTheme.typography.labelLarge
-        )
-        null -> Text(stringResource(R.string.flight_weather_precipitation_unavailable))
-        false -> Unit
     }
 }
 
@@ -350,20 +346,58 @@ private fun HourlyWindRow(time: String, values: List<String>, weather: FlightWea
 }
 
 @Composable
-private fun StatusLabel(status: WindStatus) {
+private fun FlightVerdict(assessment: FlightAssessment) {
     val scheme = MaterialTheme.colorScheme
-    val (container, text) = when (status) {
-        WindStatus.AtLimit -> scheme.errorContainer to scheme.onErrorContainer
-        WindStatus.Caution -> scheme.tertiaryContainer to scheme.onTertiaryContainer
-        WindStatus.Incomplete -> scheme.surfaceContainerHigh to scheme.onSurfaceVariant
-        WindStatus.BelowCaution -> scheme.secondaryContainer to scheme.onSecondaryContainer
+    val dark = scheme.surface.luminance() < 0.5f
+    val (container, content) = when (assessment) {
+        FlightAssessment.Favourable -> if (dark) {
+            Color(0xFF163D29) to Color(0xFFB9F5CD)
+        } else {
+            Color(0xFFDDF5E6) to Color(0xFF174B2D)
+        }
+        FlightAssessment.Caution -> if (dark) {
+            Color(0xFF4A3309) to Color(0xFFFFDE9A)
+        } else {
+            Color(0xFFFFE8B6) to Color(0xFF583900)
+        }
+        FlightAssessment.WindLimit, FlightAssessment.AdverseWeather -> scheme.errorContainer to scheme.onErrorContainer
+        FlightAssessment.Unknown -> scheme.surfaceContainerHigh to scheme.onSurfaceVariant
     }
-    Text(
-        text = stringResource(status.label),
-        modifier = Modifier.background(container, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 4.dp),
-        color = text,
-        style = MaterialTheme.typography.labelMedium
-    )
+    val title = when (assessment) {
+        FlightAssessment.Favourable -> R.string.flight_weather_favourable
+        FlightAssessment.Caution -> R.string.flight_weather_use_caution
+        FlightAssessment.WindLimit, FlightAssessment.AdverseWeather -> R.string.flight_weather_avoid
+        FlightAssessment.Unknown -> R.string.flight_weather_check_conditions
+    }
+    val reason = when (assessment) {
+        FlightAssessment.Favourable -> stringResource(R.string.flight_weather_check_launch)
+        FlightAssessment.Caution -> stringResource(R.string.flight_weather_wind_threshold, WIND_CAUTION)
+        FlightAssessment.WindLimit -> stringResource(R.string.flight_weather_wind_threshold, AVATA_2_WIND_LIMIT)
+        FlightAssessment.AdverseWeather -> stringResource(R.string.flight_weather_adverse_reason)
+        FlightAssessment.Unknown -> stringResource(R.string.flight_weather_data_incomplete)
+    }
+    val icon = when (assessment) {
+        FlightAssessment.Favourable -> Icons.Outlined.CheckCircle
+        FlightAssessment.Unknown -> Icons.Outlined.Info
+        else -> Icons.Outlined.Warning
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth()
+            .semantics { liveRegion = LiveRegionMode.Polite }
+            .background(
+                container,
+                RoundedCornerShape(dimensionResource(R.dimen.material3_card_list_item_corner_radius))
+            )
+            .padding(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.small_margin)),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, contentDescription = null, tint = content)
+        Column {
+            Text(stringResource(title), color = content, style = MaterialTheme.typography.titleMedium)
+            Text(reason, color = content, style = MaterialTheme.typography.bodySmall)
+        }
+    }
 }
 
 @Composable

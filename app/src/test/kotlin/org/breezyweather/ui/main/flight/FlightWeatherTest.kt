@@ -61,6 +61,22 @@ class FlightWeatherTest {
     }
 
     @Test
+    fun favourableWeatherRequiresCompleteCurrentData() {
+        assertEquals(FlightAssessment.Favourable, calm.assessFlight())
+        assertEquals(FlightAssessment.Unknown, (null as FlightWeather?).assessFlight())
+        assertEquals(FlightAssessment.Unknown, calm.copy(wind120m = null).assessFlight())
+        assertEquals(FlightAssessment.Unknown, calm.copy(weatherCode = null).assessFlight())
+    }
+
+    @Test
+    fun knownHazardsTakePrecedenceOverIncompleteData() {
+        assertEquals(FlightAssessment.Caution, calm.copy(wind120m = 8.0, gusts10m = null).assessFlight())
+        assertEquals(FlightAssessment.WindLimit, calm.copy(gusts10m = 10.7, precipitation = null).assessFlight())
+        assertEquals(FlightAssessment.AdverseWeather, calm.copy(weatherCode = 45, wind120m = null).assessFlight())
+        assertEquals(FlightAssessment.AdverseWeather, calm.copy(weatherCode = 95, wind120m = 9.0).assessFlight())
+    }
+
+    @Test
     fun filtersStaleCurrentAndPastHourlyData() {
         val forecast = OpenMeteoFlightForecast(
             current = OpenMeteoFlightCurrent(time = 10_000L),
