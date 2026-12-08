@@ -21,9 +21,6 @@
     <string name="flight_weather_height_60m_short">60 m*</string>
     <string name="flight_weather_height_120m">120 m</string>
     <string name="flight_weather_gusts_short">Gusts</string>
-    <string name="flight_weather_gusts_value">10 m gusts · %1$s m/s</string>
-    <string name="flight_weather_gusts_unavailable">10 m gusts unavailable</string>
-    <string name="flight_weather_direction">From %1$d°</string>
     <string name="flight_weather_speed">%1$.1f</string>
     <string name="flight_weather_accessible_reading">%1$s, %2$s %3$s</string>
     <string name="flight_weather_speed_unit">m/s</string>

@@ -151,28 +151,6 @@ private fun CurrentWind(weather: FlightWeather) {
         WindTile(R.string.flight_weather_height_60m, weather.wind60m, Modifier.weight(1f))
         WindTile(R.string.flight_weather_height_120m, weather.wind120m, Modifier.weight(1f))
     }
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = if (weather.gusts10m == null) {
-                stringResource(R.string.flight_weather_gusts_unavailable)
-            } else {
-                stringResource(R.string.flight_weather_gusts_value, speedText(weather.gusts10m))
-            },
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.labelMedium
-        )
-        weather.direction10m?.takeIf { it in 0..360 }?.let { direction ->
-            Text(
-                text = stringResource(R.string.flight_weather_direction, direction),
-                textAlign = TextAlign.End,
-                style = MaterialTheme.typography.labelMedium
-            )
-        }
-    }
     if (weather.windIncomplete && weather.windStatus != WindStatus.Incomplete) {
         Text(stringResource(R.string.flight_weather_wind_incomplete), style = MaterialTheme.typography.labelMedium)
     }
