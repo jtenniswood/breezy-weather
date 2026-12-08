@@ -92,6 +92,7 @@ import org.breezyweather.ui.main.dialogs.LicenseComplianceDialog
 import org.breezyweather.ui.main.fragments.HomeFragment
 import org.breezyweather.ui.main.fragments.ManagementFragment
 import org.breezyweather.ui.main.fragments.PushedManagementFragment
+import org.breezyweather.ui.radar.RainRadarActivity
 import org.breezyweather.ui.search.SearchActivity
 import org.breezyweather.ui.theme.ThemeManager
 import org.breezyweather.ui.theme.compose.BreezyWeatherTheme
@@ -877,6 +878,10 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
     // interface.
 
     // main fragment callback.
+    override fun onRadarIconClicked() {
+        viewModel.currentLocation.value?.location?.let { RainRadarActivity.open(this, it) }
+    }
+
     override fun onEditIconClicked() {
         if (viewModel.loading.value) {
             SnackbarHelper.showSnackbar(getString(R.string.message_please_wait_refresh))
