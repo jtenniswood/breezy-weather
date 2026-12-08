@@ -71,16 +71,38 @@ import java.util.Date
 
 @Composable
 internal fun RainRadarScreen(location: Location, source: RainRadarSource, onBack: () -> Unit) {
+    Material3Scaffold(
+        topBar = {
+            BWCenterAlignedTopAppBar(title = stringResource(R.string.rain_radar_title), onBackPressed = onBack)
+        }
+    ) { insets ->
+        Column(
+            Modifier.fillMaxSize().padding(insets).verticalScroll(rememberScrollState()).padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            RainRadarContent(location, source, active = true, showLocationName = true)
+        }
+    }
+}
+
+@Composable
+internal fun RainRadarContent(
+    location: Location,
+    source: RainRadarSource,
+    active: Boolean,
+    showLocationName: Boolean,
+) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val viewport = remember(location.latitude, location.longitude) {
         RadarViewport.centredOn(location.latitude, location.longitude)
     }
-    var radar by remember { mutableStateOf<LoadedRadar?>(null) }
+    var radar by remember(viewport) { mutableStateOf<LoadedRadar?>(null) }
     var attempt by remember { mutableStateOf(0) }
     var refreshing by remember { mutableStateOf(true) }
     var refreshFailed by remember { mutableStateOf(false) }
 
-    LaunchedEffect(viewport, attempt, lifecycle) {
+    LaunchedEffect(viewport, attempt, lifecycle, active) {
+        if (!active) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
                 refreshing = true
@@ -108,32 +130,23 @@ internal fun RainRadarScreen(location: Location, source: RainRadarSource, onBack
         }
     }
 
-    Material3Scaffold(
-        topBar = {
-            BWCenterAlignedTopAppBar(title = stringResource(R.string.rain_radar_title), onBackPressed = onBack)
-        }
-    ) { insets ->
-        Column(
-            Modifier.fillMaxSize().padding(insets).verticalScroll(rememberScrollState()).padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            val loaded = radar
-            when {
-                loaded != null -> RadarPlayback(
-                    location,
-                    viewport,
-                    source,
-                    loaded,
-                    refreshing,
-                    refreshFailed,
-                    onRefresh = { attempt++ }
-                )
-                refreshing -> Text(stringResource(R.string.rain_radar_loading))
-                else -> {
-                    Text(stringResource(R.string.rain_radar_unavailable))
-                    Button(onClick = { attempt++ }) { Text(stringResource(R.string.rain_radar_retry)) }
-                }
-            }
+    val loaded = radar
+    when {
+        loaded != null -> RadarPlayback(
+            location,
+            viewport,
+            source,
+            loaded,
+            refreshing,
+            refreshFailed,
+            active,
+            showLocationName,
+            onRefresh = { attempt++ }
+        )
+        refreshing -> Text(stringResource(R.string.rain_radar_loading))
+        else -> Column {
+            Text(stringResource(R.string.rain_radar_unavailable))
+            Button(onClick = { attempt++ }) { Text(stringResource(R.string.rain_radar_retry)) }
         }
     }
 }
@@ -146,6 +159,8 @@ private fun RadarPlayback(
     radar: LoadedRadar,
     refreshing: Boolean,
     refreshFailed: Boolean,
+    active: Boolean,
+    showLocationName: Boolean,
     onRefresh: () -> Unit,
 ) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -158,8 +173,8 @@ private fun RadarPlayback(
     var loading by remember(radar) { mutableStateOf(false) }
     var playbackFailed by remember(radar) { mutableStateOf(false) }
 
-    LaunchedEffect(radar, lifecycle, playing) {
-        if (!playing) return@LaunchedEffect
+    LaunchedEffect(radar, lifecycle, playing, active) {
+        if (!playing || !active) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             try {
                 while (playing) {
@@ -195,7 +210,9 @@ private fun RadarPlayback(
     }
     val locationName = location.getPlace(context)
     Column(Modifier.widthIn(max = 460.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(locationName, style = MaterialTheme.typography.titleLarge)
+        if (showLocationName) {
+            Text(locationName, style = MaterialTheme.typography.titleLarge)
+        }
         Text(
             stringResource(R.string.rain_radar_frame_time, dateFormat.format(Date(frames[index].time * 1_000))),
             style = MaterialTheme.typography.bodyMedium

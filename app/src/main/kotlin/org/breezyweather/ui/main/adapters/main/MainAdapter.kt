@@ -44,6 +44,7 @@ import org.breezyweather.ui.main.adapters.main.holder.PollenViewHolder
 import org.breezyweather.ui.main.adapters.main.holder.PrecipitationNowcastViewHolder
 import org.breezyweather.ui.main.adapters.main.holder.PrecipitationViewHolder
 import org.breezyweather.ui.main.adapters.main.holder.PressureViewHolder
+import org.breezyweather.ui.main.adapters.main.holder.RainRadarViewHolder
 import org.breezyweather.ui.main.adapters.main.holder.SunViewHolder
 import org.breezyweather.ui.main.adapters.main.holder.UvViewHolder
 import org.breezyweather.ui.main.adapters.main.holder.VisibilityViewHolder
@@ -135,6 +136,9 @@ class MainAdapter(
                         continue
                     }
                 }
+                if (c === CardDisplay.CARD_RAIN_RADAR && !location.isUsable) {
+                    continue
+                }
                 if (c === CardDisplay.CARD_WIND && weather.current?.wind?.isValid != true) {
                     continue
                 }
@@ -189,6 +193,7 @@ class MainAdapter(
         ViewType.DAILY -> DailyViewHolder(parent)
         ViewType.HOURLY -> HourlyViewHolder(parent)
         ViewType.PRECIPITATION -> PrecipitationViewHolder(parent)
+        ViewType.RAIN_RADAR -> RainRadarViewHolder(parent)
         ViewType.WIND -> WindViewHolder(parent)
         ViewType.HUMIDITY -> HumidityViewHolder(parent)
         ViewType.UV -> UvViewHolder(parent)
@@ -346,6 +351,7 @@ class MainAdapter(
             CardDisplay.CARD_DAILY_FORECAST -> ViewType.DAILY
             CardDisplay.CARD_HOURLY_FORECAST -> ViewType.HOURLY
             CardDisplay.CARD_PRECIPITATION -> ViewType.PRECIPITATION
+            CardDisplay.CARD_RAIN_RADAR -> ViewType.RAIN_RADAR
             CardDisplay.CARD_WIND -> ViewType.WIND
             CardDisplay.CARD_AIR_QUALITY -> ViewType.AIR_QUALITY
             CardDisplay.CARD_POLLEN -> ViewType.POLLEN
@@ -363,6 +369,7 @@ class MainAdapter(
             ViewType.DAILY -> CardDisplay.CARD_DAILY_FORECAST
             ViewType.HOURLY -> CardDisplay.CARD_HOURLY_FORECAST
             ViewType.PRECIPITATION -> CardDisplay.CARD_PRECIPITATION
+            ViewType.RAIN_RADAR -> CardDisplay.CARD_RAIN_RADAR
             ViewType.WIND -> CardDisplay.CARD_WIND
             ViewType.AIR_QUALITY -> CardDisplay.CARD_AIR_QUALITY
             ViewType.POLLEN -> CardDisplay.CARD_POLLEN

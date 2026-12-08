@@ -93,6 +93,7 @@ import org.breezyweather.ui.main.fragments.HomeFragment
 import org.breezyweather.ui.main.fragments.ManagementFragment
 import org.breezyweather.ui.main.fragments.PushedManagementFragment
 import org.breezyweather.ui.radar.RainRadarActivity
+import org.breezyweather.ui.radar.RainRadarSource
 import org.breezyweather.ui.search.SearchActivity
 import org.breezyweather.ui.theme.ThemeManager
 import org.breezyweather.ui.theme.compose.BreezyWeatherTheme
@@ -103,6 +104,9 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
 
     @Inject
     lateinit var sourceManager: SourceManager
+
+    @Inject
+    internal lateinit var rainRadarSource: RainRadarSource
 
     @Inject
     lateinit var locationRepository: LocationRepository

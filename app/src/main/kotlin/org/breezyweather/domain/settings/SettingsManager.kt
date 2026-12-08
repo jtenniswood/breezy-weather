@@ -62,6 +62,7 @@ class SettingsManager private constructor(
             "&daily_forecast" +
             "&hourly_forecast" +
             "&precipitation" +
+            "&rain_radar" +
             "&wind" +
             "&air_quality" +
             "&pollen" +
@@ -94,6 +95,23 @@ class SettingsManager private constructor(
     }
 
     private val config = ConfigStore(context)
+
+    init {
+        if (!config.getBoolean("rain_radar_block_added", false)) {
+            val saved = config.getString("card_display", null)
+            val editor = config.edit()
+            if (saved != null) {
+                val blocks = saved.split("&").filter { it.isNotEmpty() }.toMutableList()
+                val radar = CardDisplay.CARD_RAIN_RADAR.id
+                if (radar !in blocks) {
+                    val precipitation = blocks.indexOf(CardDisplay.CARD_PRECIPITATION.id)
+                    blocks.add(if (precipitation == -1) blocks.size else precipitation + 1, radar)
+                    editor.putString("card_display", blocks.joinToString("&"))
+                }
+            }
+            editor.putBoolean("rain_radar_block_added", true).apply()
+        }
+    }
 
     // App updates
     var lastVersionCode: Int
