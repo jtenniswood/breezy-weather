@@ -52,7 +52,7 @@ configure<ApplicationExtension> {
 
     buildTypes {
         named("debug") {
-            applicationIdSuffix = ".debug"
+            applicationIdSuffix = providers.gradleProperty("app.debug.applicationIdSuffix").orElse(".debug").get()
             versionNameSuffix = "-r${getCommitCount()}"
         }
         named("release") {
