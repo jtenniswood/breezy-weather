@@ -54,11 +54,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.breezyweather.R
+import org.breezyweather.domain.settings.DroneModel
 import java.text.DateFormat
 import java.util.Date
 
 @Composable
 internal fun FlightWindPanel(
+    drone: DroneModel,
     current: FlightWeather?,
     hours: List<FlightWeather>,
     timeFormat: DateFormat,
@@ -66,11 +68,11 @@ internal fun FlightWindPanel(
 ) {
     val spacing = dimensionResource(R.dimen.small_margin)
     Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
-        FlightVerdict(current.assessFlight())
+        FlightVerdict(current.assessFlight(drone), drone)
         if (current == null) {
             Text(stringResource(R.string.flight_weather_current_unavailable))
         } else {
-            CurrentWind(current)
+            CurrentWind(current, drone)
         }
 
         HorizontalDivider(modifier = Modifier.padding(top = 4.dp))
@@ -100,26 +102,26 @@ internal fun FlightWindPanel(
         if (hours.isEmpty()) {
             Text(stringResource(R.string.flight_weather_hourly_unavailable))
         } else {
-            WindWarnings(hours, timeFormat)
+            WindWarnings(hours, timeFormat, drone)
         }
     }
 }
 
 @Composable
-private fun CurrentWind(weather: FlightWeather) {
+private fun CurrentWind(weather: FlightWeather, drone: DroneModel) {
     val spacing = dimensionResource(R.dimen.small_margin)
     Row(horizontalArrangement = Arrangement.spacedBy(spacing)) {
-        WindTile(R.string.flight_weather_height_10m, weather.wind10m, Modifier.weight(1f))
-        WindTile(R.string.flight_weather_height_60m, weather.wind60m, Modifier.weight(1f))
-        WindTile(R.string.flight_weather_height_120m, weather.wind120m, Modifier.weight(1f))
+        WindTile(R.string.flight_weather_height_10m, weather.wind10m, drone, Modifier.weight(1f))
+        WindTile(R.string.flight_weather_height_60m, weather.wind60m, drone, Modifier.weight(1f))
+        WindTile(R.string.flight_weather_height_120m, weather.wind120m, drone, Modifier.weight(1f))
     }
-    if (weather.windIncomplete && weather.windStatus != WindStatus.Incomplete) {
+    if (weather.windIncomplete && weather.windStatus(drone) != WindStatus.Incomplete) {
         Text(stringResource(R.string.flight_weather_wind_incomplete), style = MaterialTheme.typography.labelMedium)
     }
 }
 
 @Composable
-private fun WindTile(label: Int, speed: Double?, modifier: Modifier) {
+private fun WindTile(label: Int, speed: Double?, drone: DroneModel, modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(dimensionResource(R.dimen.material3_card_list_item_corner_radius))
     val spacing = dimensionResource(R.dimen.small_margin)
@@ -145,22 +147,24 @@ private fun WindTile(label: Int, speed: Double?, modifier: Modifier) {
                 )
             }
         }
-        val bar = RoundedCornerShape(50)
-        Box(Modifier.fillMaxWidth().height(4.dp).background(scheme.outlineVariant, bar)) {
-            if (speed != null && speed > 0) {
-                val fraction = (speed / AVATA_2_WIND_LIMIT).coerceAtMost(1.0).toFloat()
-                val status = windStatusForSpeed(speed)
-                val fill = if (status == WindStatus.BelowCaution) scheme.primary else statusColor(status)
-                Box(Modifier.fillMaxWidth(fraction).height(4.dp).background(fill, bar))
+        drone.windLimit?.let { limit ->
+            val bar = RoundedCornerShape(50)
+            Box(Modifier.fillMaxWidth().height(4.dp).background(scheme.outlineVariant, bar)) {
+                if (speed != null && speed > 0) {
+                    val fraction = (speed / limit).coerceAtMost(1.0).toFloat()
+                    val status = windStatusForSpeed(speed, drone)
+                    val fill = if (status == WindStatus.BelowCaution) scheme.primary else statusColor(status)
+                    Box(Modifier.fillMaxWidth(fraction).height(4.dp).background(fill, bar))
+                }
             }
         }
     }
 }
 
 @Composable
-private fun WindWarnings(hours: List<FlightWeather>, timeFormat: DateFormat) {
-    val caution = hours.firstOrNull { it.windStatus == WindStatus.Caution }
-    val atLimit = hours.firstOrNull { it.windStatus == WindStatus.AtLimit }
+private fun WindWarnings(hours: List<FlightWeather>, timeFormat: DateFormat, drone: DroneModel) {
+    val caution = hours.firstOrNull { it.windStatus(drone) == WindStatus.Caution }
+    val atLimit = hours.firstOrNull { it.windStatus(drone) == WindStatus.AtLimit }
     val gaps = hours.any { it.windIncomplete } || hours.size < 24
     val adverse = hours.firstOrNull { it.adverseWeather == true }
 
@@ -172,7 +176,7 @@ private fun WindWarnings(hours: List<FlightWeather>, timeFormat: DateFormat) {
     }
     if (gaps) {
         ForecastMarker(R.string.flight_weather_wind_incomplete, statusColor(WindStatus.Incomplete))
-    } else if (caution == null && atLimit == null) {
+    } else if (drone.windLimit != null && caution == null && atLimit == null) {
         ForecastMarker(R.string.flight_weather_wind_below_caution, statusColor(WindStatus.BelowCaution))
     }
     adverse?.let {
@@ -199,7 +203,7 @@ private fun ForecastMarker(label: Int, color: Color, time: String? = null) {
 }
 
 @Composable
-internal fun HourlyWindTable(hours: List<FlightWeather>, timeFormat: DateFormat) {
+internal fun HourlyWindTable(hours: List<FlightWeather>, timeFormat: DateFormat, drone: DroneModel) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         HourlyWindRow(
             time = stringResource(R.string.flight_weather_speed_unit),
@@ -220,14 +224,22 @@ internal fun HourlyWindTable(hours: List<FlightWeather>, timeFormat: DateFormat)
                     speedText(hour.wind120m),
                     speedText(hour.gusts10m)
                 ),
-                weather = hour
+                status = drone.windLimit?.let { hour.windStatus(drone) },
+                adverseWeather = hour.adverseWeather == true,
+                isReading = true
             )
         }
     }
 }
 
 @Composable
-private fun HourlyWindRow(time: String, values: List<String>, weather: FlightWeather? = null) {
+private fun HourlyWindRow(
+    time: String,
+    values: List<String>,
+    status: WindStatus? = null,
+    adverseWeather: Boolean = false,
+    isReading: Boolean = false,
+) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -235,25 +247,23 @@ private fun HourlyWindRow(time: String, values: List<String>, weather: FlightWea
     ) {
         Column(modifier = Modifier.weight(2.4f)) {
             Text(time, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelMedium)
-            if (weather != null) {
-                if (weather.windStatus != WindStatus.BelowCaution) {
-                    Text(
-                        stringResource(weather.windStatus.label),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = when (weather.windStatus) {
-                            WindStatus.AtLimit -> MaterialTheme.colorScheme.error
-                            WindStatus.Caution -> MaterialTheme.colorScheme.tertiary
-                            else -> MaterialTheme.colorScheme.onSurfaceVariant
-                        }
-                    )
-                }
-                if (weather.adverseWeather == true) {
-                    Text(
-                        stringResource(R.string.flight_weather_adverse_short),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
+            if (status != null && status != WindStatus.BelowCaution) {
+                Text(
+                    stringResource(status.label),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = when (status) {
+                        WindStatus.AtLimit -> MaterialTheme.colorScheme.error
+                        WindStatus.Caution -> MaterialTheme.colorScheme.tertiary
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                )
+            }
+            if (adverseWeather) {
+                Text(
+                    stringResource(R.string.flight_weather_adverse_short),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.error
+                )
             }
         }
         val accessibleLabels = listOf(
@@ -264,7 +274,7 @@ private fun HourlyWindRow(time: String, values: List<String>, weather: FlightWea
         )
         values.forEachIndexed { index, value ->
             val cell = Modifier.weight(1f)
-            val accessibleCell = if (weather == null) {
+            val accessibleCell = if (!isReading) {
                 cell
             } else {
                 val unit = stringResource(R.string.flight_weather_speed_unit)
@@ -283,7 +293,7 @@ private fun HourlyWindRow(time: String, values: List<String>, weather: FlightWea
 }
 
 @Composable
-private fun FlightVerdict(assessment: FlightAssessment) {
+private fun FlightVerdict(assessment: FlightAssessment, drone: DroneModel) {
     val scheme = MaterialTheme.colorScheme
     val dark = scheme.surface.luminance() < 0.5f
     val (container, content) = when (assessment) {
@@ -308,10 +318,22 @@ private fun FlightVerdict(assessment: FlightAssessment) {
     }
     val reason = when (assessment) {
         FlightAssessment.Favourable -> stringResource(R.string.flight_weather_check_launch)
-        FlightAssessment.Caution -> stringResource(R.string.flight_weather_wind_threshold, WIND_CAUTION)
-        FlightAssessment.WindLimit -> stringResource(R.string.flight_weather_wind_threshold, AVATA_2_WIND_LIMIT)
+        FlightAssessment.Caution -> stringResource(
+            R.string.flight_weather_wind_threshold,
+            requireNotNull(drone.cautionWind)
+        )
+        FlightAssessment.WindLimit -> stringResource(
+            R.string.flight_weather_wind_threshold,
+            requireNotNull(drone.windLimit)
+        )
         FlightAssessment.AdverseWeather -> stringResource(R.string.flight_weather_adverse_reason)
-        FlightAssessment.Unknown -> stringResource(R.string.flight_weather_data_incomplete)
+        FlightAssessment.Unknown -> stringResource(
+            if (drone.windLimit == null) {
+                R.string.flight_weather_wind_limit_unavailable
+            } else {
+                R.string.flight_weather_data_incomplete
+            }
+        )
     }
     val icon = when (assessment) {
         FlightAssessment.Favourable -> Icons.Outlined.CheckCircle

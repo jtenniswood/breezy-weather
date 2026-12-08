@@ -91,6 +91,18 @@ fun RootSettingsView(
                 }
             }
             largeSeparatorItem()
+            clickablePreferenceItem(R.string.settings_drone) { id ->
+                PreferenceViewWithCard(
+                    titleId = id,
+                    iconId = R.drawable.ic_wind,
+                    summaryId = R.string.settings_drone_summary,
+                    isFirst = true,
+                    isLast = true
+                ) {
+                    onNavigateTo(SettingsScreenRouter.Drone.route)
+                }
+            }
+            largeSeparatorItem()
             clickablePreferenceItem(R.string.settings_notifications) { id ->
                 PreferenceViewWithCard(
                     titleId = id,

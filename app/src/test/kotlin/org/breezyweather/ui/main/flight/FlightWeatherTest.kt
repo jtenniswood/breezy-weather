@@ -16,6 +16,7 @@
 
 package org.breezyweather.ui.main.flight
 
+import org.breezyweather.domain.settings.DroneModel
 import org.breezyweather.sources.openmeteo.json.OpenMeteoFlightCurrent
 import org.breezyweather.sources.openmeteo.json.OpenMeteoFlightForecast
 import org.breezyweather.sources.openmeteo.json.OpenMeteoFlightHourly
@@ -26,6 +27,7 @@ import org.junit.jupiter.api.Test
 
 class FlightWeatherTest {
 
+    private val avata = DroneModel.Avata2
     private val calm = FlightWeather(
         time = 60_000L,
         wind10m = 2.0,
@@ -39,17 +41,17 @@ class FlightWeatherTest {
     @Test
     fun windCautionUsesAltitudeAndSurfaceGusts() {
         assertEquals(7.0, requireNotNull(calm.wind60m), 0.001)
-        assertEquals(WindStatus.BelowCaution, calm.windStatus)
-        assertEquals(WindStatus.Caution, calm.copy(wind120m = 8.0).windStatus)
-        assertEquals(WindStatus.AtLimit, calm.copy(gusts10m = 10.7).windStatus)
+        assertEquals(WindStatus.BelowCaution, calm.windStatus(avata))
+        assertEquals(WindStatus.Caution, calm.copy(wind120m = 8.0).windStatus(avata))
+        assertEquals(WindStatus.AtLimit, calm.copy(gusts10m = 10.7).windStatus(avata))
     }
 
     @Test
     fun missingWindDoesNotSuppressAKnownLimit() {
         val incomplete = calm.copy(wind80m = null)
         assertNull(incomplete.wind60m)
-        assertEquals(WindStatus.Incomplete, incomplete.windStatus)
-        assertEquals(WindStatus.AtLimit, incomplete.copy(wind120m = 11.0).windStatus)
+        assertEquals(WindStatus.Incomplete, incomplete.windStatus(avata))
+        assertEquals(WindStatus.AtLimit, incomplete.copy(wind120m = 11.0).windStatus(avata))
     }
 
     @Test
@@ -62,18 +64,35 @@ class FlightWeatherTest {
 
     @Test
     fun favourableWeatherRequiresCompleteCurrentData() {
-        assertEquals(FlightAssessment.Favourable, calm.assessFlight())
-        assertEquals(FlightAssessment.Unknown, (null as FlightWeather?).assessFlight())
-        assertEquals(FlightAssessment.Unknown, calm.copy(wind120m = null).assessFlight())
-        assertEquals(FlightAssessment.Unknown, calm.copy(weatherCode = null).assessFlight())
+        assertEquals(FlightAssessment.Favourable, calm.assessFlight(avata))
+        assertEquals(FlightAssessment.Unknown, (null as FlightWeather?).assessFlight(avata))
+        assertEquals(FlightAssessment.Unknown, calm.copy(wind120m = null).assessFlight(avata))
+        assertEquals(FlightAssessment.Unknown, calm.copy(weatherCode = null).assessFlight(avata))
     }
 
     @Test
     fun knownHazardsTakePrecedenceOverIncompleteData() {
-        assertEquals(FlightAssessment.Caution, calm.copy(wind120m = 8.0, gusts10m = null).assessFlight())
-        assertEquals(FlightAssessment.WindLimit, calm.copy(gusts10m = 10.7, precipitation = null).assessFlight())
-        assertEquals(FlightAssessment.AdverseWeather, calm.copy(weatherCode = 45, wind120m = null).assessFlight())
-        assertEquals(FlightAssessment.AdverseWeather, calm.copy(weatherCode = 95, wind120m = 9.0).assessFlight())
+        assertEquals(FlightAssessment.Caution, calm.copy(wind120m = 8.0, gusts10m = null).assessFlight(avata))
+        assertEquals(FlightAssessment.WindLimit, calm.copy(gusts10m = 10.7, precipitation = null).assessFlight(avata))
+        assertEquals(FlightAssessment.AdverseWeather, calm.copy(weatherCode = 45, wind120m = null).assessFlight(avata))
+        assertEquals(FlightAssessment.AdverseWeather, calm.copy(weatherCode = 95, wind120m = 9.0).assessFlight(avata))
+    }
+
+    @Test
+    fun selectedDroneChangesAssessmentForSameForecast() {
+        val forecast = calm.copy(wind120m = 7.0)
+        assertEquals(FlightAssessment.Favourable, forecast.assessFlight(avata))
+        assertEquals(FlightAssessment.Caution, forecast.assessFlight(DroneModel.Neo))
+        assertEquals(FlightAssessment.WindLimit, forecast.assessFlight(DroneModel.AgrasT55))
+        assertEquals(FlightAssessment.Unknown, forecast.assessFlight(DroneModel.AgrasT200))
+    }
+
+    @Test
+    fun olderPreferencesDefaultToAvata2() {
+        assertEquals(avata, DroneModel.fromPreference(null))
+        assertEquals(avata, DroneModel.fromPreference("removedModel"))
+        assertEquals(DroneModel.Matrice5T, DroneModel.fromPreference(DroneModel.Matrice5T.name))
+        assertEquals(8.0, requireNotNull(avata.cautionWind), 0.001)
     }
 
     @Test

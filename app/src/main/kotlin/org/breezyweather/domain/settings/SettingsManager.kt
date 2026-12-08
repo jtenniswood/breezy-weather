@@ -18,6 +18,8 @@ package org.breezyweather.domain.settings
 
 import android.content.Context
 import android.os.Build
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import org.breezyweather.BreezyWeather
 import org.breezyweather.BuildConfig
 import org.breezyweather.common.bus.EventBus
@@ -94,6 +96,14 @@ class SettingsManager private constructor(
     }
 
     private val config = ConfigStore(context)
+
+    private val selectedDrone = MutableStateFlow(DroneModel.fromPreference(config.getString("flight_drone", null)))
+    internal val flightDrone = selectedDrone.asStateFlow()
+
+    internal fun selectFlightDrone(drone: DroneModel) {
+        config.edit().putString("flight_drone", drone.name).apply()
+        selectedDrone.value = drone
+    }
 
     // App updates
     var lastVersionCode: Int

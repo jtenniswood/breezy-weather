@@ -41,7 +41,6 @@
             android:layout_marginHorizontal="@dimen/large_margin"
             android:layout_width="match_parent"
             style="@style/content_text"
-            android:text="@string/flight_weather_aircraft"
             app:layout_constraintTop_toBottomOf="@+id/flight_weather_title" />
 
         <androidx.compose.ui.platform.ComposeView

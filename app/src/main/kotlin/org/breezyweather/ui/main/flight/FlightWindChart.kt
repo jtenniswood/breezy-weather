@@ -52,6 +52,7 @@ import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableList
 import org.breezyweather.R
 import org.breezyweather.common.extensions.toBitmap
+import org.breezyweather.domain.settings.DroneModel
 import org.breezyweather.domain.weather.model.drawableArrow
 import org.breezyweather.ui.common.charts.compose.BreezyLineChart
 import org.breezyweather.ui.common.charts.compose.IconCartesianMarker
@@ -100,6 +101,7 @@ internal fun FlightChart(
     day: Date,
     hours: List<FlightWeather>,
     colours: Map<WindSeries, Color>,
+    drone: DroneModel,
     listener: CartesianMarkerVisibilityListener,
 ) {
     val context = LocalContext.current
@@ -134,10 +136,20 @@ internal fun FlightChart(
         }
     }
     val highest = segments.maxOf { (_, points) -> points.maxOf { it.second } }
-    val maxY = maxOf(15.0, ceil(highest / 5.0) * 5.0)
+    val maxY = ceil(maxOf(10.0, highest, (drone.windLimit ?: 0.0) + 1.0) / 5.0) * 5.0
     val iconSize = with(LocalDensity.current) { IconCartesianMarker.DEFAULT_ICON_SIZE.roundToPx() }
     val mappedHours = remember(hours) { hours.associateBy { it.time * 1_000 } }
     val description = stringResource(R.string.flight_weather_chart_description)
+    val limit = drone.windLimit
+    val referenceLines = if (limit != null) {
+        val caution = requireNotNull(drone.cautionWind)
+        persistentMapOf(
+            caution to stringResource(R.string.flight_weather_plot_caution, caution),
+            limit to stringResource(R.string.flight_weather_plot_limit, limit)
+        )
+    } else {
+        persistentMapOf()
+    }
     BreezyLineChart(
         location = location,
         modelProducer = producer,
@@ -164,10 +176,7 @@ internal fun FlightChart(
                     ?.asImageBitmap()
             }
         },
-        trendHorizontalLines = persistentMapOf(
-            WIND_CAUTION to stringResource(R.string.flight_weather_plot_caution, WIND_CAUTION),
-            AVATA_2_WIND_LIMIT to stringResource(R.string.flight_weather_plot_limit, AVATA_2_WIND_LIMIT)
-        ),
+        trendHorizontalLines = referenceLines,
         showReferenceLines = true,
         fillFirstSeries = false,
         markerVisibilityListener = listener,
