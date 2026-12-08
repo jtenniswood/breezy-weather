@@ -61,7 +61,7 @@ import kotlin.math.ceil
 
 internal enum class WindSeries(val label: Int, val value: (FlightWeather) -> Double?) {
     Surface(R.string.flight_weather_height_10m, FlightWeather::wind10m),
-    Mid(R.string.flight_weather_height_60m, FlightWeather::wind60m),
+    Mid(R.string.flight_weather_height_80m, FlightWeather::wind80m),
     High(R.string.flight_weather_height_120m, FlightWeather::wind120m),
     Gusts(R.string.flight_weather_gusts_10m, FlightWeather::gusts10m),
 }
