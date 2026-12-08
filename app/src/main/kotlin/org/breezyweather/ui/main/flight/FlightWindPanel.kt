@@ -31,18 +31,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Warning
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -70,23 +64,19 @@ internal fun FlightWindPanel(
     timeFormat: DateFormat,
     openForecast: () -> Unit,
 ) {
-    var showDetails by remember { mutableStateOf(false) }
     val spacing = dimensionResource(R.dimen.small_margin)
     Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
         FlightVerdict(current.assessFlight())
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(spacing),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Text(
-                text = if (current == null) {
-                    stringResource(R.string.flight_weather_wind_now)
-                } else {
-                    stringResource(R.string.flight_weather_wind_now_at, timeFormat.at(current.time))
-                },
+                text = stringResource(R.string.flight_weather_wind_now),
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.titleSmall
             )
-            IconButton(onClick = { showDetails = true }) {
-                Icon(Icons.Outlined.Info, contentDescription = stringResource(R.string.flight_weather_details))
-            }
+            current?.let { WindStatusBadge(it.windStatus) }
         }
 
         if (current == null) {
@@ -121,25 +111,6 @@ internal fun FlightWindPanel(
             )
             WindWarnings(hours, timeFormat)
         }
-    }
-
-    if (showDetails) {
-        AlertDialog(
-            onDismissRequest = { showDetails = false },
-            title = { Text(stringResource(R.string.flight_weather_details)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
-                    Text(stringResource(R.string.flight_weather_limits, WIND_CAUTION, AVATA_2_WIND_LIMIT))
-                    Text(stringResource(R.string.flight_weather_outlook_key))
-                    Text(stringResource(R.string.flight_weather_source))
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showDetails = false }) {
-                    Text(stringResource(R.string.action_close))
-                }
-            }
-        )
     }
 }
 
@@ -318,6 +289,23 @@ private fun HourlyWindRow(time: String, values: List<String>, weather: FlightWea
             )
         }
     }
+}
+
+@Composable
+private fun WindStatusBadge(status: WindStatus) {
+    val scheme = MaterialTheme.colorScheme
+    val (container, content) = when (status) {
+        WindStatus.BelowCaution -> scheme.secondaryContainer to scheme.onSecondaryContainer
+        WindStatus.Caution -> scheme.tertiaryContainer to scheme.onTertiaryContainer
+        WindStatus.AtLimit -> scheme.errorContainer to scheme.onErrorContainer
+        WindStatus.Incomplete -> scheme.surfaceContainerHigh to scheme.onSurfaceVariant
+    }
+    Text(
+        text = stringResource(status.label),
+        modifier = Modifier.background(container, CircleShape).padding(horizontal = 10.dp, vertical = 4.dp),
+        color = content,
+        style = MaterialTheme.typography.labelMedium
+    )
 }
 
 @Composable
