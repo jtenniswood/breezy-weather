@@ -67,18 +67,6 @@ internal fun FlightWindPanel(
     val spacing = dimensionResource(R.dimen.small_margin)
     Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
         FlightVerdict(current.assessFlight())
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(spacing),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = stringResource(R.string.flight_weather_wind_now),
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleSmall
-            )
-            current?.let { WindStatusBadge(it.windStatus) }
-        }
-
         if (current == null) {
             Text(stringResource(R.string.flight_weather_current_unavailable))
         } else {
@@ -292,23 +280,6 @@ private fun HourlyWindRow(time: String, values: List<String>, weather: FlightWea
             )
         }
     }
-}
-
-@Composable
-private fun WindStatusBadge(status: WindStatus) {
-    val scheme = MaterialTheme.colorScheme
-    val (container, content) = when (status) {
-        WindStatus.BelowCaution -> scheme.secondaryContainer to scheme.onSecondaryContainer
-        WindStatus.Caution -> scheme.tertiaryContainer to scheme.onTertiaryContainer
-        WindStatus.AtLimit -> scheme.errorContainer to scheme.onErrorContainer
-        WindStatus.Incomplete -> scheme.surfaceContainerHigh to scheme.onSurfaceVariant
-    }
-    Text(
-        text = stringResource(status.label),
-        modifier = Modifier.background(container, CircleShape).padding(horizontal = 10.dp, vertical = 4.dp),
-        color = content,
-        style = MaterialTheme.typography.labelMedium
-    )
 }
 
 @Composable
