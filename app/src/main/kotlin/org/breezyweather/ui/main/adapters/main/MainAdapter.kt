@@ -108,10 +108,10 @@ class MainAdapter(
             if (location.weather?.alertList?.any { it.endDate == null || it.endDate!!.time > Date().time } == true) {
                 mViewTypeList.add(ViewType.ALERT)
             }
-            if (location.isUsable) {
-                mViewTypeList.add(ViewType.FLIGHT_WEATHER)
-            }
             for (c in cardDisplayList) {
+                if (c === CardDisplay.CARD_FLIGHT_WEATHER && !location.isUsable) {
+                    continue
+                }
                 if (c === CardDisplay.CARD_NOWCAST &&
                     (!weather.hasMinutelyPrecipitation || weather.minutelyForecast.size < 3)
                 ) {
@@ -281,7 +281,6 @@ class MainAdapter(
             ViewType.HEADER,
             ViewType.ALERT,
             ViewType.FOOTER,
-            ViewType.FLIGHT_WEATHER,
 
             // TODO: #1972 - Remove below when we have figured out how to avoid the touch conflict with the chart
             ViewType.DAILY,
@@ -348,6 +347,7 @@ class MainAdapter(
 
     companion object {
         private fun getViewType(cardDisplay: CardDisplay): Int = when (cardDisplay) {
+            CardDisplay.CARD_FLIGHT_WEATHER -> ViewType.FLIGHT_WEATHER
             CardDisplay.CARD_NOWCAST -> ViewType.PRECIPITATION_NOWCAST
             CardDisplay.CARD_DAILY_FORECAST -> ViewType.DAILY
             CardDisplay.CARD_HOURLY_FORECAST -> ViewType.HOURLY
@@ -365,6 +365,7 @@ class MainAdapter(
         }
 
         private fun getCardDisplay(viewType: Int): CardDisplay? = when (viewType) {
+            ViewType.FLIGHT_WEATHER -> CardDisplay.CARD_FLIGHT_WEATHER
             ViewType.PRECIPITATION_NOWCAST -> CardDisplay.CARD_NOWCAST
             ViewType.DAILY -> CardDisplay.CARD_DAILY_FORECAST
             ViewType.HOURLY -> CardDisplay.CARD_HOURLY_FORECAST

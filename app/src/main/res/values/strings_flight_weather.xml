@@ -43,7 +43,6 @@
     <string name="flight_weather_avoid_wind">Avoid flying · DJI wind limit</string>
     <string name="flight_weather_avoid_weather">Avoid flying · Adverse weather</string>
     <string name="flight_weather_chart_source">Open-Meteo (CC BY 4.0) · 60 m wind estimated from 10 m and 80 m</string>
-    <string name="flight_weather_open_forecast">Open flight forecast</string>
     <string name="settings_drone">Drone</string>
     <string name="settings_drone_summary">Choose your DJI aircraft for Flight weather</string>
     <string name="settings_drone_search">Search DJI models</string>

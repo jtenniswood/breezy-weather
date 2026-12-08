@@ -131,8 +131,11 @@ object IntentHelper {
         return Intent(activity, SearchActivity::class.java)
     }
 
-    fun startSettingsActivity(activity: Activity) {
-        activity.startActivity(Intent(activity, SettingsActivity::class.java))
+    fun startSettingsActivity(activity: Activity, startDestination: String? = null) {
+        activity.startActivity(
+            Intent(activity, SettingsActivity::class.java)
+                .putExtra(SettingsActivity.KEY_SETTINGS_ACTIVITY_START_DESTINATION, startDestination)
+        )
     }
 
     fun startCardDisplayManageActivity(activity: Activity) {
