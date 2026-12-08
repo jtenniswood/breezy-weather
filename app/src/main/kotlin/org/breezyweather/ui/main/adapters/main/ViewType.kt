@@ -35,11 +35,12 @@ interface ViewType {
         const val MOON = 14
         const val CLOCK = 15
         const val FLIGHT_WEATHER = 16
+        const val RAIN_RADAR = 17
         const val FOOTER = -1
 
         fun isHalfSizeableBlock(viewType: Int): Boolean? {
             return when (viewType) {
-                HEADER, ALERT, PRECIPITATION_NOWCAST, DAILY, HOURLY, FLIGHT_WEATHER, FOOTER -> false
+                HEADER, ALERT, PRECIPITATION_NOWCAST, DAILY, HOURLY, FLIGHT_WEATHER, RAIN_RADAR, FOOTER -> false
                 PRECIPITATION, WIND, AIR_QUALITY, POLLEN, HUMIDITY, UV, VISIBILITY, PRESSURE, SUN, MOON, CLOCK -> true
                 else -> null
             }

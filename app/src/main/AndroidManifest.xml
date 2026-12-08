@@ -151,6 +151,12 @@
             android:theme="@style/BreezyWeatherTheme" />
 
         <activity
+            android:name=".ui.radar.RainRadarActivity"
+            android:exported="false"
+            android:label="@string/rain_radar_title"
+            android:theme="@style/BreezyWeatherTheme" />
+
+        <activity
             android:name=".ui.alert.AlertActivity"
             android:label="@string/alerts"
             android:theme="@style/BreezyWeatherTheme" />

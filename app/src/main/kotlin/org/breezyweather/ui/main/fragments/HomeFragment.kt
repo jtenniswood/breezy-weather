@@ -82,6 +82,7 @@ class HomeFragment : MainModuleFragment() {
 
     interface Callback {
         fun onEditIconClicked()
+        fun onRadarIconClicked()
         fun onManageIconClicked()
         fun onOpenInOtherAppIconClicked()
     }
@@ -197,12 +198,14 @@ class HomeFragment : MainModuleFragment() {
         binding.toolbar.setOnMenuItemClickListener { menuItem ->
             when (menuItem.itemId) {
                 R.id.action_edit -> callback?.onEditIconClicked()
+                R.id.action_rain_radar -> callback?.onRadarIconClicked()
                 R.id.action_open_in_other_app -> callback?.onOpenInOtherAppIconClicked()
             }
             true
         }
         binding.toolbar.menu.findItem(R.id.action_edit).isVisible = false
         binding.toolbar.menu.findItem(R.id.action_open_in_other_app).isVisible = false
+        binding.toolbar.menu.findItem(R.id.action_rain_radar).isVisible = false
         // Needed to get the icon to show the correct color depending on dark mode
         binding.toolbar.overflowIcon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_more_vert)
 
@@ -275,6 +278,7 @@ class HomeFragment : MainModuleFragment() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.currentLocation.collect {
+                    binding.toolbar.menu.findItem(R.id.action_rain_radar).isVisible = it?.location?.isUsable == true
                     if (it?.location != null) {
                         binding.toolbar.menu.findItem(R.id.action_edit).isVisible = true
                         binding.toolbar.menu.findItem(R.id.action_open_in_other_app).isVisible = true
