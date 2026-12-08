@@ -15,6 +15,7 @@ on:
 
 jobs:
   build:
+    if: github.repository == 'breezy-weather/breezy-weather'
     runs-on: 'ubuntu-26.04'
 
     steps:

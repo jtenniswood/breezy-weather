@@ -2,7 +2,7 @@ name: Drone Wind test APK
 
 on:
   pull_request:
-    branches: [drone-wind]
+    branches: [drone-wind, main]
     types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   build:
+    if: github.repository == 'jtenniswood/breezy-weather'
     runs-on: ubuntu-26.04
     steps:
       - name: Check out the PR merge commit
