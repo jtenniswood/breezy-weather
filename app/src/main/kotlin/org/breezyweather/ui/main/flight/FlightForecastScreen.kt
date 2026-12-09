@@ -38,7 +38,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -149,74 +148,31 @@ private fun FlightDay(location: Location, day: Date, hours: List<FlightWeather>,
             }
         }
     }
-    val selected = active
+    val dailyWarnings = remember(hours, drone) {
+        val assessments = hours.map { it to it.assessFlight(drone) }
+        val avoid = assessments.firstOrNull { (_, assessment) ->
+            assessment == FlightAssessment.WindLimit || assessment == FlightAssessment.AdverseWeather
+        }
+        val caution = assessments.firstOrNull { (_, assessment) -> assessment == FlightAssessment.Caution }
+        listOfNotNull(avoid, caution).sortedBy { it.first.time }
+    }
+    val warnings = active?.let { listOf(it to it.assessFlight(drone)) } ?: dailyWarnings
     val colours = flightChartColours()
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(dimensionResource(R.dimen.normal_margin)),
-        verticalArrangement = Arrangement.spacedBy(spacing)
+        verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
         item {
-            Text(drone.displayName, style = MaterialTheme.typography.labelMedium)
-        }
-        item {
-            val displayed = selected?.let(::listOf) ?: hours
-            val peaks = WindSeries.entries.filter { it != WindSeries.Gusts }.mapNotNull { series ->
-                displayed.mapNotNull(series.value).maxOrNull()?.let { series to it }
-            }
-            val peak = peaks.maxByOrNull { it.second }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing)) {
-                PeakReading(
-                    label = selected?.let { timeFormat.format(Date(it.time * 1_000)) }
-                        ?: stringResource(R.string.flight_weather_peak_wind),
-                    value = peak?.second,
-                    subtitle = peak?.let {
-                        stringResource(R.string.flight_weather_at_height, stringResource(it.first.label))
-                    },
-                    modifier = Modifier.weight(1f)
-                )
-                PeakReading(
-                    label = stringResource(
-                        if (selected ==
-                            null
-                        ) {
-                            R.string.flight_weather_peak_gusts
-                        } else {
-                            R.string.flight_weather_gusts_short
-                        }
-                    ),
-                    value = displayed.mapNotNull(FlightWeather::gusts10m).maxOrNull(),
-                    subtitle = stringResource(
-                        R.string.flight_weather_at_height,
-                        stringResource(R.string.flight_weather_height_10m)
-                    ),
-                    modifier = Modifier.weight(1f)
-                )
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                FlightChart(location, day, hours, colours, drone, listener)
+                ChartLegend(colours)
             }
         }
-        item {
-            ChartLegend(colours)
-        }
-        item {
-            FlightChart(location, day, hours, colours, drone, listener)
-        }
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (selected != null) {
-                    val assessment = selected.assessFlight(drone)
-                    Text(
-                        text = stringResource(assessment.detailTitle),
-                        color = assessment.detailColor(),
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                } else {
-                    val avoid = hours.firstOrNull {
-                        val assessment = it.assessFlight(drone)
-                        assessment == FlightAssessment.WindLimit || assessment == FlightAssessment.AdverseWeather
-                    }
-                    val caution = hours.firstOrNull { it.assessFlight(drone) == FlightAssessment.Caution }
-                    listOfNotNull(avoid, caution).sortedBy { it.time }.forEach { warning ->
-                        val assessment = warning.assessFlight(drone)
+        if (warnings.isNotEmpty()) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
+                    warnings.forEach { (reading, assessment) ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing)) {
                             Text(
                                 text = stringResource(assessment.detailTitle),
@@ -225,7 +181,7 @@ private fun FlightDay(location: Location, day: Date, hours: List<FlightWeather>,
                                 style = MaterialTheme.typography.labelLarge
                             )
                             Text(
-                                timeFormat.format(Date(warning.time * 1_000)),
+                                timeFormat.format(Date(reading.time * 1_000)),
                                 style = MaterialTheme.typography.labelLarge
                             )
                         }
@@ -234,11 +190,14 @@ private fun FlightDay(location: Location, day: Date, hours: List<FlightWeather>,
             }
         }
         item {
-            HorizontalDivider(Modifier.padding(vertical = spacing))
-            Text(stringResource(R.string.flight_weather_hourly_readings), style = MaterialTheme.typography.titleMedium)
-        }
-        item {
-            HourlyWindTable(hours, timeFormat, drone)
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                HorizontalDivider()
+                Text(
+                    stringResource(R.string.flight_weather_hourly_readings),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                HourlyWindTable(hours, timeFormat, drone)
+            }
         }
         item {
             Text(stringResource(R.string.flight_weather_chart_source), style = MaterialTheme.typography.bodySmall)
@@ -260,25 +219,4 @@ private fun FlightAssessment.detailColor(): Color = when (this) {
     FlightAssessment.WindLimit, FlightAssessment.AdverseWeather -> MaterialTheme.colorScheme.error
     FlightAssessment.Caution -> MaterialTheme.colorScheme.tertiary
     else -> MaterialTheme.colorScheme.onSurface
-}
-
-@Composable
-private fun PeakReading(label: String, value: Double?, subtitle: String?, modifier: Modifier = Modifier) {
-    Column(modifier) {
-        Text(label, style = MaterialTheme.typography.labelLarge)
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.Bottom
-        ) {
-            Text(speedText(value), style = MaterialTheme.typography.headlineLarge)
-            if (value != null) {
-                Text(
-                    stringResource(R.string.flight_weather_speed_unit),
-                    modifier = Modifier.padding(bottom = 4.dp),
-                    style = MaterialTheme.typography.bodyLarge
-                )
-            }
-        }
-        Text(subtitle.orEmpty().ifEmpty { " " }, style = MaterialTheme.typography.labelMedium)
-    }
 }
