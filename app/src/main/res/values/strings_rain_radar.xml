@@ -14,5 +14,7 @@
     <string name="rain_radar_playback_unavailable">Could not load radar history.</string>
     <string name="rain_radar_refresh_unavailable">Could not refresh. Showing the last loaded frame.</string>
     <string name="rain_radar_attribution">Radar by RainViewer</string>
+    <string name="rain_radar_map_credits">Map credits</string>
+    <string name="rain_radar_map_attribution_short" translatable="false">© OpenStreetMap</string>
     <string name="rain_radar_map_attribution">© OpenStreetMap contributors</string>
 </resources>
