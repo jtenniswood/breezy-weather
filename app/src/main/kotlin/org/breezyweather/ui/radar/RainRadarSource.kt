@@ -144,6 +144,6 @@ internal interface RainRadarApi {
     suspend fun weatherMaps(): RainRadarMaps
 
     @GET
-    @Headers("User-Agent: DroneWeatherRadar/1.0 (+https://github.com/jtenniswood/breezy-weather)")
+    @Headers("User-Agent: FlightWeatherRadar/1.0 (+https://github.com/jtenniswood/flight-weather)")
     suspend fun tile(@Url url: String): ResponseBody
 }
