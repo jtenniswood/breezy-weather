@@ -23,13 +23,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Warning
@@ -60,8 +56,6 @@ import java.util.Date
 internal fun FlightWindPanel(
     drone: DroneModel,
     current: FlightWeather?,
-    hours: List<FlightWeather>,
-    timeFormat: DateFormat,
 ) {
     val spacing = dimensionResource(R.dimen.small_margin)
     Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
@@ -70,30 +64,6 @@ internal fun FlightWindPanel(
             Text(stringResource(R.string.flight_weather_current_unavailable))
         } else {
             CurrentWind(current, drone)
-        }
-
-        HorizontalDivider(modifier = Modifier.padding(top = 4.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            horizontalArrangement = Arrangement.spacedBy(spacing),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                stringResource(R.string.flight_weather_next_24h),
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleSmall
-            )
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
-            )
-        }
-        if (hours.isEmpty()) {
-            Text(stringResource(R.string.flight_weather_hourly_unavailable))
-        } else {
-            WindWarnings(hours, timeFormat, drone)
         }
     }
 }
@@ -148,47 +118,6 @@ private fun WindTile(label: Int, speed: Double?, drone: DroneModel, modifier: Mo
                     Box(Modifier.fillMaxWidth(fraction).height(4.dp).background(fill, bar))
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun WindWarnings(hours: List<FlightWeather>, timeFormat: DateFormat, drone: DroneModel) {
-    val caution = hours.firstOrNull { it.windStatus(drone) == WindStatus.Caution }
-    val atLimit = hours.firstOrNull { it.windStatus(drone) == WindStatus.AtLimit }
-    val gaps = hours.any { it.windIncomplete } || hours.size < 24
-    val adverse = hours.firstOrNull { it.adverseWeather == true }
-
-    caution?.let {
-        ForecastMarker(R.string.flight_weather_wind_caution, statusColor(WindStatus.Caution), timeFormat.at(it.time))
-    }
-    atLimit?.let {
-        ForecastMarker(R.string.flight_weather_wind_at_limit, statusColor(WindStatus.AtLimit), timeFormat.at(it.time))
-    }
-    if (gaps) {
-        ForecastMarker(R.string.flight_weather_wind_incomplete, statusColor(WindStatus.Incomplete))
-    } else if (drone.windLimit != null && caution == null && atLimit == null) {
-        ForecastMarker(R.string.flight_weather_wind_below_caution, statusColor(WindStatus.BelowCaution))
-    }
-    adverse?.let {
-        ForecastMarker(R.string.flight_weather_adverse_short, MaterialTheme.colorScheme.error, timeFormat.at(it.time))
-    }
-}
-
-@Composable
-private fun ForecastMarker(label: Int, color: Color, time: String? = null) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.small_margin))
-    ) {
-        Box(Modifier.size(8.dp).background(color, CircleShape))
-        Text(
-            text = stringResource(label),
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.labelMedium
-        )
-        if (time != null) {
-            Text(time, style = MaterialTheme.typography.labelMedium)
         }
     }
 }

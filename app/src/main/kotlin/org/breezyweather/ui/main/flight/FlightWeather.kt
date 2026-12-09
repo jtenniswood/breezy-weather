@@ -19,7 +19,6 @@ package org.breezyweather.ui.main.flight
 import org.breezyweather.domain.settings.DroneModel
 import org.breezyweather.sources.openmeteo.json.OpenMeteoFlightForecast
 
-private const val FORECAST_SECONDS = 24 * 60 * 60
 private const val CURRENT_MAX_AGE_SECONDS = 15 * 60L
 private val adverseWeatherCodes = setOf(
     45, 48, 51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 71, 73, 75, 77, 80, 81, 82, 85, 86, 95, 96, 99
@@ -94,9 +93,6 @@ internal fun OpenMeteoFlightForecast.currentForFlight(now: Long): FlightWeather?
             direction10m = it.direction10m
         )
     }
-
-internal fun OpenMeteoFlightForecast.hoursForFlight(now: Long): List<FlightWeather> =
-    flightHours().filter { it.time > now && it.time <= now + FORECAST_SECONDS }
 
 internal fun OpenMeteoFlightForecast.flightHours(): List<FlightWeather> {
     val hours = hourly ?: return emptyList()
