@@ -3,6 +3,7 @@
     <string name="main_update_checking">Checking for updates…</string>
     <string name="main_update_up_to_date">Flight Weather is up to date.</string>
     <string name="main_update_check_failed">Couldn’t check for updates. Try again.</string>
+    <string name="main_update_notification">Flight Weather build %1$d is available. Tap to update.</string>
     <string name="main_update_ready">Build %1$d has downloaded and is ready to install.</string>
     <string name="main_update_allow_install">Allow Flight Weather to install updates in Android Settings.</string>
     <string name="main_update_install">Install update</string>

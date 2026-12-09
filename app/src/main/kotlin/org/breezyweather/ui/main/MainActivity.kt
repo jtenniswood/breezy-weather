@@ -63,11 +63,13 @@ import breezyweather.data.location.LocationRepository
 import breezyweather.data.weather.WeatherRepository
 import breezyweather.domain.location.model.Location
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import org.breezyweather.BreezyWeather
 import org.breezyweather.BuildConfig
@@ -123,7 +125,7 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var viewModel: MainActivityViewModel
-    private val manualUpdateChecks = MutableSharedFlow<Boolean>(extraBufferCapacity = 1)
+    private val manualUpdateChecks = Channel<Unit>(Channel.CONFLATED)
 
     private val _dialogPerLocationSettingsOpen = MutableStateFlow(false)
     val dialogPerLocationSettingsOpen = _dialogPerLocationSettingsOpen.asStateFlow()
@@ -137,6 +139,7 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
         const val KEY_MAIN_ACTIVITY_LOCATION_FORMATTED_ID = "MAIN_ACTIVITY_LOCATION_FORMATTED_ID"
         const val KEY_MAIN_ACTIVITY_ALERT_ID = "MAIN_ACTIVITY_ALERT_ID"
 
+        const val ACTION_CHECK_FOR_APP_UPDATE = "${BuildConfig.APPLICATION_ID}.ACTION_CHECK_FOR_APP_UPDATE"
         const val ACTION_MANAGEMENT = "${BuildConfig.APPLICATION_ID}.ACTION_MANAGEMENT"
         const val ACTION_SHOW_ALERTS = "${BuildConfig.APPLICATION_ID}.ACTION_SHOW_ALERTS"
 
@@ -254,9 +257,12 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
         if (MainBuildUpdater.isSupported) {
             lifecycleScope.launch {
                 repeatOnLifecycle(Lifecycle.State.STARTED) {
-                    manualUpdateChecks.onStart { emit(false) }.collectLatest { manual ->
-                        mainBuildUpdater.checkForUpdate(this@MainActivity, manual)
-                    }
+                    manualUpdateChecks.receiveAsFlow()
+                        .map { true }
+                        .onStart { emit(manualUpdateChecks.tryReceive().isSuccess) }
+                        .collectLatest { manual ->
+                            mainBuildUpdater.checkForUpdate(this@MainActivity, manual)
+                        }
                 }
             }
         }
@@ -284,7 +290,7 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        consumeIntentAction(getIntent())
+        consumeIntentAction(intent)
     }
 
     override fun onActivityReenter(resultCode: Int, data: Intent) {
@@ -767,6 +773,7 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
         if (action.isNullOrEmpty()) return
         val formattedId = intent.getStringExtra(KEY_MAIN_ACTIVITY_LOCATION_FORMATTED_ID)
         when (action) {
+            ACTION_CHECK_FOR_APP_UPDATE -> onCheckForUpdatesClicked()
             ACTION_SHOW_ALERTS -> {
                 val alertId = intent.getStringExtra(KEY_MAIN_ACTIVITY_ALERT_ID)
                 if (!alertId.isNullOrEmpty()) {
@@ -904,7 +911,7 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
     }
 
     override fun onCheckForUpdatesClicked() {
-        manualUpdateChecks.tryEmit(true)
+        if (MainBuildUpdater.isSupported) manualUpdateChecks.trySend(Unit)
     }
 
     override fun onEditIconClicked() {

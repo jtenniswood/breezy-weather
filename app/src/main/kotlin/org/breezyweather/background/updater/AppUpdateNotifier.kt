@@ -28,6 +28,7 @@ import org.breezyweather.background.updater.model.Release
 import org.breezyweather.common.extensions.notificationBuilder
 import org.breezyweather.common.extensions.notify
 import org.breezyweather.remoteviews.Notifications
+import org.breezyweather.ui.main.MainActivity
 
 internal class AppUpdateNotifier(
     private val context: Context,
@@ -48,6 +49,27 @@ internal class AppUpdateNotifier(
 
     fun cancel() {
         NotificationReceiver.dismissNotification(context, Notifications.ID_APP_UPDATER)
+    }
+
+    fun promptMainBuildUpdate(version: Int) {
+        val openUpdater = PendingIntent.getActivity(
+            context,
+            Notifications.ID_APP_UPDATER,
+            Intent(context, MainActivity::class.java)
+                .setAction(MainActivity.ACTION_CHECK_FOR_APP_UPDATE)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        with(notificationBuilder) {
+            setContentTitle(context.getString(R.string.notification_app_update_available))
+            setContentText(context.getString(R.string.main_update_notification, version))
+            setSmallIcon(android.R.drawable.stat_sys_download_done)
+            setContentIntent(openUpdater)
+            setAutoCancel(true)
+            clearActions()
+        }
+        notificationBuilder.show()
     }
 
     fun promptOldAndroidVersion() {
