@@ -16,7 +16,7 @@ on:
 jobs:
   build:
     if: github.repository == 'breezy-weather/breezy-weather'
-    runs-on: 'ubuntu-26.04'
+    runs-on: [self-hosted, Linux, X64, flight-weather, runner]
 
     steps:
       - name: Checkout

@@ -12,7 +12,7 @@ jobs:
     permissions:
       issues: write
       pull-requests: write
-    runs-on: 'ubuntu-26.04'
+    runs-on: [self-hosted, Linux, X64, flight-weather, runner]
     steps:
       - name: Add invalid version comment
         uses: peter-evans/create-or-update-comment@e8674b075228eee787fea43ef493e45ece1004c9 # v5.0.0

@@ -9,7 +9,7 @@ on:
 
 jobs:
   build:
-    runs-on: 'ubuntu-26.04'
+    runs-on: [self-hosted, Linux, X64, flight-weather, runner]
 
     steps:
       - name: Checkout
