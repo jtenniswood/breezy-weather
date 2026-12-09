@@ -28,7 +28,7 @@ configure<ApplicationExtension> {
     namespace = "org.breezyweather"
 
     defaultConfig {
-        applicationId = "org.breezyweather"
+        applicationId = if (mainBuildNumber != null) "uk.co.tenniswood.droneweather" else "org.breezyweather"
         versionCode = 60203
         versionName = "6.2.3"
 
@@ -64,7 +64,6 @@ configure<ApplicationExtension> {
         }
         named("release") {
             if (mainBuildNumber != null) {
-                applicationIdSuffix = ".dronewind"
                 versionNameSuffix = "-main.$mainBuildNumber"
                 buildConfigField("boolean", "MAIN_DISTRIBUTION", "true")
             }

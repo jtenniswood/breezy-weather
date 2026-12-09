@@ -105,8 +105,9 @@ class MainBuildUpdater @Inject constructor(private val client: OkHttpClient) {
         }
 
         val tag = release.getString("tag_name")
-        if (!tag.startsWith("main-")) return null
-        val version = tag.removePrefix("main-").toIntOrNull() ?: return null
+        // A different tag prefix keeps early builds with the old Android app ID on their own update channel.
+        if (!tag.startsWith(RELEASE_TAG_PREFIX)) return null
+        val version = tag.removePrefix(RELEASE_TAG_PREFIX).toIntOrNull() ?: return null
         val directory = File(cacheDir, "main-updates")
         if (version <= BuildConfig.VERSION_CODE) {
             directory.deleteRecursively()
@@ -183,6 +184,7 @@ class MainBuildUpdater @Inject constructor(private val client: OkHttpClient) {
 
     private companion object {
         const val REPOSITORY = "jtenniswood/breezy-weather"
+        const val RELEASE_TAG_PREFIX = "drone-weather-main-"
         const val APK_NAME = "drone-weather.apk"
         const val MAX_APK_BYTES = 250L * 1024 * 1024
     }
