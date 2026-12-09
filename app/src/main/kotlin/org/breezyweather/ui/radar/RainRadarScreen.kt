@@ -51,6 +51,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -80,7 +83,7 @@ internal fun RainRadarScreen(location: Location, source: RainRadarSource, onBack
             Modifier.fillMaxSize().padding(insets).verticalScroll(rememberScrollState()).padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            RainRadarContent(location, source, active = true, showLocationName = true)
+            RainRadarContent(location, source, active = true, inline = false)
         }
     }
 }
@@ -90,7 +93,7 @@ internal fun RainRadarContent(
     location: Location,
     source: RainRadarSource,
     active: Boolean,
-    showLocationName: Boolean,
+    inline: Boolean,
 ) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val viewport = remember(location.latitude, location.longitude) {
@@ -140,13 +143,15 @@ internal fun RainRadarContent(
             refreshing,
             refreshFailed,
             active,
-            showLocationName,
+            inline,
             onRefresh = { attempt++ }
         )
         refreshing -> Text(stringResource(R.string.rain_radar_loading))
         else -> Column {
             Text(stringResource(R.string.rain_radar_unavailable))
-            Button(onClick = { attempt++ }) { Text(stringResource(R.string.rain_radar_retry)) }
+            if (!inline) {
+                Button(onClick = { attempt++ }) { Text(stringResource(R.string.rain_radar_retry)) }
+            }
         }
     }
 }
@@ -160,7 +165,7 @@ private fun RadarPlayback(
     refreshing: Boolean,
     refreshFailed: Boolean,
     active: Boolean,
-    showLocationName: Boolean,
+    inline: Boolean,
     onRefresh: () -> Unit,
 ) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -173,26 +178,31 @@ private fun RadarPlayback(
     var loading by remember(radar) { mutableStateOf(false) }
     var playbackFailed by remember(radar) { mutableStateOf(false) }
 
-    LaunchedEffect(radar, lifecycle, playing, active) {
-        if (!playing || !active) return@LaunchedEffect
+    LaunchedEffect(radar, lifecycle, playing, active, inline) {
+        if ((!inline && !playing) || !active || frames.size < 2) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             try {
-                while (playing) {
-                    val next = (index + 1) % frames.size
+                var next = (index + 1) % frames.size
+                while (true) {
                     loading = next !in images
                     val nextImage = images[next] ?: radarRequest {
                         source.loadFrame(viewport, radar.timeline, frames[next])
                     }
-                    if (nextImage == null) {
-                        playbackFailed = true
-                        playing = false
-                        break
-                    }
-                    images[next] = nextImage
-                    image = nextImage
-                    index = next
                     loading = false
-                    delay(if (next == latestIndex) 1_200L else 600L)
+                    if (nextImage != null) {
+                        images[next] = nextImage
+                        image = nextImage
+                        index = next
+                        delay(if (next == latestIndex) 1_200L else 600L)
+                    } else {
+                        if (!inline) {
+                            playbackFailed = true
+                            playing = false
+                            break
+                        }
+                        delay(2_000L)
+                    }
+                    next = (next + 1) % frames.size
                 }
             } finally {
                 loading = false
@@ -210,7 +220,7 @@ private fun RadarPlayback(
     }
     val locationName = location.getPlace(context)
     Column(Modifier.widthIn(max = 460.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        if (showLocationName) {
+        if (!inline) {
             Text(locationName, style = MaterialTheme.typography.titleLarge)
         }
         Text(
@@ -234,7 +244,12 @@ private fun RadarPlayback(
                 drawCircle(Color.White, radius = 7.dp.toPx())
                 drawCircle(marker, radius = 5.dp.toPx())
             }
+            if (inline) {
+                RadarMapAttribution(Modifier.align(Alignment.BottomEnd))
+            }
         }
+
+        if (inline) return@Column
 
         val uriHandler = LocalUriHandler.current
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -277,6 +292,24 @@ private fun RadarPlayback(
             loading -> Text(stringResource(R.string.rain_radar_loading_playback))
         }
     }
+}
+
+@Composable
+private fun RadarMapAttribution(modifier: Modifier) {
+    val radarCredit = stringResource(R.string.rain_radar_attribution)
+    val mapCredit = stringResource(R.string.rain_radar_map_attribution)
+    val credits = buildAnnotatedString {
+        withLink(LinkAnnotation.Url("https://www.rainviewer.com/")) { append(radarCredit) }
+        append('\n')
+        withLink(LinkAnnotation.Url("https://www.openstreetmap.org/copyright")) { append(mapCredit) }
+    }
+    Text(
+        credits,
+        modifier.background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.extraSmall)
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+        color = MaterialTheme.colorScheme.onSurface,
+        style = MaterialTheme.typography.labelSmall
+    )
 }
 
 @Composable
