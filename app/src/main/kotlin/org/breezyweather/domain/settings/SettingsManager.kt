@@ -151,6 +151,12 @@ class SettingsManager private constructor(
         }
         get() = config.getInt("last_version_code", 0)
 
+    internal var lastNotifiedMainBuild: Int
+        set(value) {
+            config.edit().putInt("main_update_last_notified_build", value).apply()
+        }
+        get() = config.getInt("main_update_last_notified_build", 0)
+
     var isAppUpdateCheckEnabled: Boolean
         set(value) {
             config.edit().putBoolean("app_update_check_switch", value).apply()

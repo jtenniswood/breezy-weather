@@ -23,6 +23,7 @@ import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -43,7 +44,10 @@ import okio.sink
 import okio.source
 import org.breezyweather.BuildConfig
 import org.breezyweather.R
+import org.breezyweather.common.extensions.hasNotificationPermission
 import org.breezyweather.common.utils.helpers.LogHelper
+import org.breezyweather.domain.settings.SettingsManager
+import org.breezyweather.remoteviews.Notifications
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.File
@@ -54,15 +58,27 @@ import javax.inject.Singleton
 @Singleton
 class MainBuildUpdater @Inject constructor(private val client: OkHttpClient) {
 
-    private val downloadLock = Mutex()
+    private val updateLock = Mutex()
+
+    private data class AvailableUpdate(val tag: String, val version: Int, val size: Long, val digest: String)
 
     private data class DownloadedUpdate(val version: Int, val apk: File)
 
     suspend fun checkForUpdate(activity: AppCompatActivity, manual: Boolean) {
         if (manual) Toast.makeText(activity, R.string.main_update_checking, Toast.LENGTH_SHORT).show()
         val update = try {
-            downloadLock.withLock {
-                withContext(Dispatchers.IO) { downloadUpdate(activity.cacheDir) }
+            updateLock.withLock {
+                withContext(Dispatchers.IO) {
+                    val release = findAvailableUpdate(forceNetwork = true)
+                    if (release == null) {
+                        File(activity.cacheDir, "main-updates").deleteRecursively()
+                        AppUpdateNotifier(activity).cancel()
+                        null
+                    } else {
+                        notifyUpdate(activity, release.version)
+                        downloadUpdate(activity.cacheDir, release)
+                    }
+                }
             }
         } catch (e: IOException) {
             LogHelper.log(msg = "Flight Weather update check failed: ${e.message}")
@@ -102,10 +118,44 @@ class MainBuildUpdater @Inject constructor(private val client: OkHttpClient) {
         }
     }
 
-    private suspend fun downloadUpdate(cacheDir: File): DownloadedUpdate? {
+    suspend fun notifyIfUpdateAvailable(context: Context) {
+        if (!context.hasNotificationPermission) return
+        try {
+            updateLock.withLock {
+                withContext(Dispatchers.IO) {
+                    val release = findAvailableUpdate(forceNetwork = false)
+                    if (release != null) {
+                        notifyUpdate(context, release.version)
+                    } else {
+                        AppUpdateNotifier(context).cancel()
+                    }
+                }
+            }
+        } catch (e: IOException) {
+            LogHelper.log(msg = "Flight Weather background update check failed: ${e.message}")
+        } catch (e: JSONException) {
+            LogHelper.log(msg = "Flight Weather release data was invalid: ${e.message}")
+        }
+    }
+
+    private fun notifyUpdate(context: Context, version: Int) {
+        val settings = SettingsManager.getInstance(context)
+        if (version <= settings.lastNotifiedMainBuild || !context.hasNotificationPermission) return
+
+        val manager = NotificationManagerCompat.from(context)
+        val channel = manager.getNotificationChannelCompat(Notifications.CHANNEL_APP_UPDATE)
+        if (!manager.areNotificationsEnabled() || channel?.importance == NotificationManagerCompat.IMPORTANCE_NONE) {
+            return
+        }
+
+        AppUpdateNotifier(context).promptMainBuildUpdate(version)
+        settings.lastNotifiedMainBuild = version
+    }
+
+    private fun findAvailableUpdate(forceNetwork: Boolean): AvailableUpdate? {
         val request = Request.Builder()
             .url("https://api.github.com/repos/$REPOSITORY/releases/latest")
-            .cacheControl(CacheControl.FORCE_NETWORK)
+            .apply { if (forceNetwork) cacheControl(CacheControl.FORCE_NETWORK) }
             .build()
         val release = client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw IOException("GitHub release lookup returned HTTP ${response.code}")
@@ -118,11 +168,7 @@ class MainBuildUpdater @Inject constructor(private val client: OkHttpClient) {
             ?.removePrefix(RELEASE_TAG_PREFIX)
             ?.toIntOrNull()
             ?.takeIf { it > 0 } ?: throw IOException("GitHub returned an unrecognized update tag")
-        val directory = File(cacheDir, "main-updates")
-        if (version <= BuildConfig.VERSION_CODE) {
-            directory.deleteRecursively()
-            return null
-        }
+        if (version <= BuildConfig.VERSION_CODE) return null
 
         val assets = release.getJSONArray("assets")
         val asset = (0 until assets.length())
@@ -135,6 +181,12 @@ class MainBuildUpdater @Inject constructor(private val client: OkHttpClient) {
             throw IOException("Invalid update size or checksum")
         }
 
+        return AvailableUpdate(tag, version, size, digest)
+    }
+
+    private suspend fun downloadUpdate(cacheDir: File, release: AvailableUpdate): DownloadedUpdate {
+        val (tag, version, size, digest) = release
+        val directory = File(cacheDir, "main-updates")
         directory.mkdirs()
         val apk = File(directory, "$tag.apk")
         if (apk.length() == size && sha256(apk) == digest) return DownloadedUpdate(version, apk)

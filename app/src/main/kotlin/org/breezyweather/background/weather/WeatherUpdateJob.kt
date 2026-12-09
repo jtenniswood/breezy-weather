@@ -45,6 +45,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import org.breezyweather.BreezyWeather
 import org.breezyweather.background.updater.AppUpdateChecker
+import org.breezyweather.background.updater.MainBuildUpdater
 import org.breezyweather.common.bus.EventBus
 import org.breezyweather.common.extensions.createFileInCacheDir
 import org.breezyweather.common.extensions.getFormattedDate
@@ -87,6 +88,7 @@ class WeatherUpdateJob @AssistedInject constructor(
     private val locationRepository: LocationRepository,
     private val weatherRepository: WeatherRepository,
     private val updateChecker: AppUpdateChecker,
+    private val mainBuildUpdater: MainBuildUpdater,
 ) : CoroutineWorker(context, workerParams) {
 
     private val notifier = WeatherUpdateNotifier(context)
@@ -135,7 +137,9 @@ class WeatherUpdateJob @AssistedInject constructor(
                         ) ||
                     Build.VERSION.SDK_INT < Build.VERSION_CODES.N
                 ) {*/
-                if (BreezyWeather.instance.isGitHubUpdateCheckerEnabled &&
+                if (MainBuildUpdater.isSupported && WORK_NAME_AUTO in tags) {
+                    mainBuildUpdater.notifyIfUpdateAvailable(context)
+                } else if (BreezyWeather.instance.isGitHubUpdateCheckerEnabled &&
                     SettingsManager.getInstance(context).isAppUpdateCheckEnabled
                 ) {
                     try {
