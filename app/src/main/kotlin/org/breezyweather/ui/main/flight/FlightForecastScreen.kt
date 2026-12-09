@@ -72,7 +72,9 @@ internal fun FlightForecastScreen(
     LaunchedEffect(location, attempt) {
         hours = null
         hours = try {
-            source.requestFlightWeather(location.latitude, location.longitude, multiDay = true).flightHours()
+            val forecast = source.requestFlightWeather(location.latitude, location.longitude, multiDay = true)
+            val startOfToday = Date().toTimezoneSpecificHour(location.timeZone, 0).time / 1_000
+            forecast.flightHours().filter { it.time >= startOfToday }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {

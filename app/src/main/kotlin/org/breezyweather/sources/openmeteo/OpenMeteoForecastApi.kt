@@ -33,7 +33,6 @@ interface OpenMeteoForecastApi {
         @Query("current") current: String,
         @Query("hourly") hourly: String?,
         @Query("forecast_days") forecastDays: Int?,
-        @Query("past_days") pastDays: Int?,
         @Query("timezone") timeZone: String?,
     ): OpenMeteoFlightForecast
 
