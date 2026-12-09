@@ -139,8 +139,7 @@ class OpenMeteoService @Inject constructor(
             latitude,
             longitude,
             current = fieldsWithDirection,
-            hourly = if (multiDay) fieldsWithDirection else fields,
-            forecastHours = if (multiDay) null else 25,
+            hourly = fieldsWithDirection.takeIf { multiDay },
             forecastDays = if (multiDay) 5 else null,
             pastDays = if (multiDay) 1 else null,
             timeZone = if (multiDay) "auto" else null

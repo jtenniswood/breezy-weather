@@ -97,15 +97,15 @@ class FlightWeatherTest {
     }
 
     @Test
-    fun filtersStaleCurrentAndPastHourlyData() {
+    fun filtersStaleCurrentAndKeepsHourlyReadings() {
         val forecast = OpenMeteoFlightForecast(
             current = OpenMeteoFlightCurrent(time = 10_000L),
             hourly = OpenMeteoFlightHourly(time = listOf(10_000L, 14_400L, 100_000L))
         )
         assertEquals(10_000L, forecast.currentForFlight(10_500L)?.time)
         assertNull(forecast.currentForFlight(11_001L))
-        val hours = forecast.hoursForFlight(11_001L)
-        assertEquals(listOf(14_400L), hours.map { it.time })
-        assertTrue(hours.single().windIncomplete)
+        val hours = forecast.flightHours()
+        assertEquals(listOf(10_000L, 14_400L, 100_000L), hours.map { it.time })
+        assertTrue(hours.all { it.windIncomplete })
     }
 }

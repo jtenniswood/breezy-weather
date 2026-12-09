@@ -7,7 +7,6 @@
     <string name="flight_weather_retry">Try again</string>
     <string name="flight_weather_current_unavailable">Current wind unavailable</string>
     <string name="flight_weather_hourly_unavailable">Hourly wind unavailable</string>
-    <string name="flight_weather_next_24h">Wind · next 24 h</string>
     <string name="flight_weather_wind_below_caution">Below wind caution</string>
     <string name="flight_weather_wind_caution">Wind caution</string>
     <string name="flight_weather_wind_at_limit">DJI wind limit</string>
