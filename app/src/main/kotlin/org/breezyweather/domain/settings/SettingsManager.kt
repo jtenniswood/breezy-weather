@@ -60,12 +60,11 @@ class SettingsManager private constructor(
             return instance!!
         }
 
-        const val DEFAULT_CARD_DISPLAY = "flight_weather&nowcast" +
+        private const val DEFAULT_FORECAST_CARDS = "nowcast" +
             "&daily_forecast" +
             "&hourly_forecast" +
-            "&precipitation" +
-            "&rain_radar" +
-            "&wind" +
+            "&precipitation"
+        private const val DEFAULT_DETAIL_CARDS = "wind" +
             "&air_quality" +
             "&pollen" +
             "&humidity" +
@@ -74,6 +73,10 @@ class SettingsManager private constructor(
             "&pressure" +
             "&sun" +
             "&moon"
+        private const val LEGACY_CARD_DISPLAY = "flight_weather&" + DEFAULT_FORECAST_CARDS +
+            "&rain_radar&" + DEFAULT_DETAIL_CARDS
+        const val DEFAULT_CARD_DISPLAY = "flight_weather&rain_radar&" + DEFAULT_FORECAST_CARDS +
+            "&" + DEFAULT_DETAIL_CARDS
         const val DEFAULT_DAILY_TREND_DISPLAY = "temperature" +
             "&air_quality" +
             "&wind" +
@@ -117,12 +120,19 @@ class SettingsManager private constructor(
                 val blocks = saved.split("&").filter { it.isNotEmpty() }.toMutableList()
                 val radar = CardDisplay.CARD_RAIN_RADAR.id
                 if (radar !in blocks) {
-                    val precipitation = blocks.indexOf(CardDisplay.CARD_PRECIPITATION.id)
-                    blocks.add(if (precipitation == -1) blocks.size else precipitation + 1, radar)
+                    val flight = blocks.indexOf(CardDisplay.CARD_FLIGHT_WEATHER.id)
+                    blocks.add(if (flight == -1) blocks.size else flight + 1, radar)
                     editor.putString("card_display", blocks.joinToString("&"))
                 }
             }
             editor.putBoolean("rain_radar_block_added", true).apply()
+        }
+        if (!config.getBoolean("rain_radar_default_order_updated", false)) {
+            val editor = config.edit()
+            if (config.getString("card_display", null) == LEGACY_CARD_DISPLAY) {
+                editor.putString("card_display", DEFAULT_CARD_DISPLAY)
+            }
+            editor.putBoolean("rain_radar_default_order_updated", true).apply()
         }
     }
 

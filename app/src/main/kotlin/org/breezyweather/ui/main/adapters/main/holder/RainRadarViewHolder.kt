@@ -23,12 +23,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
@@ -37,6 +40,7 @@ import androidx.compose.ui.semantics.semantics
 import breezyweather.domain.location.model.Location
 import org.breezyweather.R
 import org.breezyweather.common.activities.BreezyActivity
+import org.breezyweather.common.extensions.getThemeColor
 import org.breezyweather.ui.main.MainActivity
 import org.breezyweather.ui.radar.RainRadarContent
 import org.breezyweather.ui.theme.ThemeManager
@@ -70,24 +74,29 @@ class RainRadarViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
     ) {
         super.onBindView(activity, location, provider, listAnimationEnabled, itemAnimationEnabled)
         val source = (activity as MainActivity).rainRadarSource
+        val titleColor = Color(content.context.getThemeColor(R.attr.colorTitleText))
+        val bodyColor = Color(content.context.getThemeColor(R.attr.colorBodyText))
         content.setContent {
             BreezyWeatherTheme(!ThemeManager.isLightTheme(activity, location)) {
-                val spacing = dimensionResource(R.dimen.large_margin)
-                Column(
-                    Modifier.fillMaxWidth().padding(spacing),
-                    verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.small_margin))
-                ) {
-                    Text(
-                        stringResource(R.string.rain_radar_title),
-                        modifier = Modifier.semantics { heading() },
-                        style = MaterialTheme.typography.titleMedium
-                    )
+                CompositionLocalProvider(LocalContentColor provides bodyColor) {
+                    val spacing = dimensionResource(R.dimen.large_margin)
                     Column(
-                        Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        Modifier.fillMaxWidth().padding(spacing),
+                        verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.small_margin))
                     ) {
-                        key(location.latitude, location.longitude) {
-                            RainRadarContent(location, source, active = attached.value, showLocationName = false)
+                        Text(
+                            stringResource(R.string.rain_radar_title),
+                            modifier = Modifier.semantics { heading() },
+                            color = titleColor,
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Column(
+                            Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            key(location.latitude, location.longitude) {
+                                RainRadarContent(location, source, active = attached.value, inline = true)
+                            }
                         }
                     }
                 }
