@@ -4,10 +4,10 @@
 
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
-    <application android:label="@string/main_distribution_name" tools:replace="android:label">
+    <application android:label="@string/brand_name" tools:replace="android:label">
         <activity
             android:name=".ui.main.MainActivity"
-            android:label="@string/main_distribution_name"
+            android:label="@string/brand_name"
             tools:replace="android:label" />
     </application>
 </manifest>

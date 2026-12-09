@@ -92,9 +92,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          tag="main-$GITHUB_RUN_NUMBER"
+          tag="drone-weather-main-$GITHUB_RUN_NUMBER"
           highest_build="$(gh api --paginate "repos/$GH_REPO/releases" \
-            --jq '.[] | select(.draft == false and (.tag_name | test("^main-[0-9]+$"))) | .tag_name[5:]' \
+            --jq '.[] | select(.draft == false and (.tag_name | test("^(drone-weather-)?main-[0-9]+$"))) | .tag_name | split("-") | last' \
             | sort -n | tail -1)"
           latest=false
           if (( GITHUB_RUN_NUMBER >= ${highest_build:-0} )); then
