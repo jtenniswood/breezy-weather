@@ -1,5 +1,5 @@
 name: Issue
-description: Report a bug/issue with Breezy Weather
+description: Report a bug with Flight Weather
 labels: Bug, Needs review
 body:
   - type: textarea
@@ -49,10 +49,10 @@ body:
   - type: input
     id: app-version
     attributes:
-      label: Breezy Weather version
+      label: Flight Weather version
       description: You can find it on Info icon in app settings or from Android settings for the app. We expect a version number (and optionally the flavor) here, “Latest” is not a valid answer.
       placeholder: |
-        Examples: "5.2.0 or 5.2.0_freenet"
+        Example: "6.2.3-main.6"
     validations:
       required: true
 
@@ -93,7 +93,7 @@ body:
           required: true
         - label: I checked that my issue is not covered in the [Frequently Asked Questions](https://github.com/breezy-weather/breezy-weather/blob/main/HELP.md) document.
           required: true
-        - label: I have updated the app to **[version 6.2.2 or later](https://github.com/breezy-weather/breezy-weather/releases)** and I can reproduce the issue in this version.
+        - label: I can reproduce the issue in the [latest Flight Weather build](https://github.com/jtenniswood/flight-weather/releases/latest).
           required: true
         - label: I wrote my request in English, and any screenshot I attached are also in English (language can be changed from Settings > Appearance), unless my issue only happens with a specific language. I can write in my native language under the English text, if necessary.
           required: true

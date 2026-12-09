@@ -64,10 +64,10 @@ class MainBuildUpdater @Inject constructor(private val client: OkHttpClient) {
                 withContext(Dispatchers.IO) { downloadUpdate(activity.cacheDir) }
             }
         } catch (e: IOException) {
-            LogHelper.log(msg = "Drone Weather update check failed: ${e.message}")
+            LogHelper.log(msg = "Flight Weather update check failed: ${e.message}")
             null
         } catch (e: JSONException) {
-            LogHelper.log(msg = "Drone Weather release data was invalid: ${e.message}")
+            LogHelper.log(msg = "Flight Weather release data was invalid: ${e.message}")
             null
         } ?: return
 
@@ -183,7 +183,7 @@ class MainBuildUpdater @Inject constructor(private val client: OkHttpClient) {
     }
 
     private companion object {
-        const val REPOSITORY = "jtenniswood/breezy-weather"
+        const val REPOSITORY = "${BuildConfig.GITHUB_ORG}/${BuildConfig.GITHUB_REPO}"
         const val RELEASE_TAG_PREFIX = "drone-weather-main-"
         const val APK_NAME = "drone-weather.apk"
         const val MAX_APK_BYTES = 250L * 1024 * 1024

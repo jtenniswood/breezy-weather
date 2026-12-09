@@ -1,4 +1,4 @@
-name: Drone Weather APK
+name: Flight Weather APK
 
 on:
   push:
@@ -10,6 +10,7 @@ on:
       - 'app/**'
       - 'buildSrc/**'
       - 'gradle/**'
+      - 'gradle.properties'
 
 permissions:
   contents: read
@@ -20,7 +21,7 @@ defaults:
 
 jobs:
   build:
-    if: github.repository == 'jtenniswood/breezy-weather'
+    if: github.repository_id == '1488365836' # Flight Weather
     runs-on: ubuntu-26.04
     steps:
       - name: Check out source
@@ -92,6 +93,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
+          # Keep the release tag and APK name compatible with installed builds.
           tag="drone-weather-main-$GITHUB_RUN_NUMBER"
           highest_build="$(gh api --paginate "repos/$GH_REPO/releases" \
             --jq '.[] | select(.draft == false and (.tag_name | test("^(drone-weather-)?main-[0-9]+$"))) | .tag_name | split("-") | last' \
@@ -113,7 +115,7 @@ jobs:
               ;;
             *)
               gh release create "$tag" drone-weather.apk --target "$GITHUB_SHA" \
-                --title "Drone Weather build $GITHUB_RUN_NUMBER" \
+                --title "Flight Weather build $GITHUB_RUN_NUMBER" \
                 --notes "Built from $GITHUB_SHA." --latest="$latest"
               ;;
           esac

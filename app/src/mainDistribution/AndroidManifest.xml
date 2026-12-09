@@ -1,13 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
-    <application android:label="@string/brand_name" tools:replace="android:label">
-        <activity
-            android:name=".ui.main.MainActivity"
-            android:label="@string/brand_name"
-            tools:replace="android:label" />
-    </application>
 </manifest>
