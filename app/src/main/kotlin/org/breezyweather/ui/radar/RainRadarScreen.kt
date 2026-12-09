@@ -29,10 +29,18 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -71,6 +79,9 @@ import retrofit2.HttpException
 import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Date
+
+private const val RAINVIEWER_URL = "https://www.rainviewer.com/"
+private const val OPENSTREETMAP_COPYRIGHT_URL = "https://www.openstreetmap.org/copyright"
 
 @Composable
 internal fun RainRadarScreen(location: Location, source: RainRadarSource, onBack: () -> Unit) {
@@ -253,10 +264,10 @@ private fun RadarPlayback(
 
         val uriHandler = LocalUriHandler.current
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onClick = { uriHandler.openUri("https://www.rainviewer.com/") }) {
+            TextButton(onClick = { uriHandler.openUri(RAINVIEWER_URL) }) {
                 Text(stringResource(R.string.rain_radar_attribution), style = MaterialTheme.typography.labelSmall)
             }
-            TextButton(onClick = { uriHandler.openUri("https://www.openstreetmap.org/copyright") }) {
+            TextButton(onClick = { uriHandler.openUri(OPENSTREETMAP_COPYRIGHT_URL) }) {
                 Text(stringResource(R.string.rain_radar_map_attribution), style = MaterialTheme.typography.labelSmall)
             }
         }
@@ -296,20 +307,53 @@ private fun RadarPlayback(
 
 @Composable
 private fun RadarMapAttribution(modifier: Modifier) {
-    val radarCredit = stringResource(R.string.rain_radar_attribution)
-    val mapCredit = stringResource(R.string.rain_radar_map_attribution)
-    val credits = buildAnnotatedString {
-        withLink(LinkAnnotation.Url("https://www.rainviewer.com/")) { append(radarCredit) }
-        append('\n')
-        withLink(LinkAnnotation.Url("https://www.openstreetmap.org/copyright")) { append(mapCredit) }
+    val uriHandler = LocalUriHandler.current
+    var expanded by remember { mutableStateOf(false) }
+    val shortMapCredit = stringResource(R.string.rain_radar_map_attribution_short)
+    val credit = buildAnnotatedString {
+        withLink(LinkAnnotation.Url(OPENSTREETMAP_COPYRIGHT_URL)) { append(shortMapCredit) }
     }
-    Text(
-        credits,
-        modifier.background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.extraSmall)
-            .padding(horizontal = 6.dp, vertical = 2.dp),
-        color = MaterialTheme.colorScheme.onSurface,
-        style = MaterialTheme.typography.labelSmall
-    )
+
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            credit,
+            modifier = Modifier.background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.extraSmall)
+                .padding(horizontal = 6.dp, vertical = 3.dp),
+            color = MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.labelSmall
+        )
+        Box {
+            IconButton(onClick = { expanded = true }) {
+                Box(
+                    Modifier.size(28.dp).background(MaterialTheme.colorScheme.surface, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Info,
+                        contentDescription = stringResource(R.string.rain_radar_map_credits),
+                        modifier = Modifier.size(18.dp),
+                        tint = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.rain_radar_attribution)) },
+                    onClick = {
+                        expanded = false
+                        uriHandler.openUri(RAINVIEWER_URL)
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.rain_radar_map_attribution)) },
+                    onClick = {
+                        expanded = false
+                        uriHandler.openUri(OPENSTREETMAP_COPYRIGHT_URL)
+                    }
+                )
+            }
+        }
+    }
 }
 
 @Composable
