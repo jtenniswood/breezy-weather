@@ -28,6 +28,7 @@ configure<ApplicationExtension> {
     namespace = "org.breezyweather"
 
     defaultConfig {
+        manifestPlaceholders["launcherLabel"] = if (Config.isBreezy) "@string/app_name" else "@string/brand_name"
         applicationId = if (mainBuildNumber != null) "uk.co.tenniswood.droneweather" else "org.breezyweather"
         versionCode = 60203
         versionName = "6.2.3"
@@ -117,11 +118,16 @@ configure<ApplicationExtension> {
                         )
                         "\"\""
                     }
-            } else if (mainBuildNumber != null && it.name == "release") {
-                "\"https://github.com/jtenniswood/breezy-weather/tree/${getGitSha()}\""
             } else {
                 globalProperties.getProperty("app.source_code_link")?.takeIf { it.startsWith("https://") }
-                    ?.let { prop -> "\"$prop\"" }
+                    ?.let { url ->
+                        val sourceUrl = if (mainBuildNumber != null && it.name == "release") {
+                            "$url/tree/${getGitSha()}"
+                        } else {
+                            url
+                        }
+                        "\"$sourceUrl\""
+                    }
                     ?: run {
                         logger.error(
                             "Missing app.source_code_link property! Please set this property in gradle.properties to a link where the source code of your app can be viewed"

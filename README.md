@@ -1,3 +1,9 @@
+# Flight Weather
+
+Flight Weather is an Android weather app based on [Breezy Weather](https://github.com/breezy-weather/breezy-weather). It adds a flight forecast for DJI drones and RainViewer radar.
+
+[Download the signed APK](https://github.com/jtenniswood/flight-weather/releases/latest) or read the [installation and update instructions](docs/DRONE_WEATHER_APK.md). The sections below describe upstream Breezy Weather.
+
 <div align="center">
 <br />
 <img src="app/src/res_breezy/mipmap-xxxhdpi/ic_launcher_round.webp" alt="Logo" />
