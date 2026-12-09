@@ -58,18 +58,26 @@ class MainBuildUpdater @Inject constructor(private val client: OkHttpClient) {
 
     private data class DownloadedUpdate(val version: Int, val apk: File)
 
-    suspend fun checkForUpdate(activity: AppCompatActivity) {
+    suspend fun checkForUpdate(activity: AppCompatActivity, manual: Boolean) {
+        if (manual) Toast.makeText(activity, R.string.main_update_checking, Toast.LENGTH_SHORT).show()
         val update = try {
             downloadLock.withLock {
                 withContext(Dispatchers.IO) { downloadUpdate(activity.cacheDir) }
             }
         } catch (e: IOException) {
             LogHelper.log(msg = "Flight Weather update check failed: ${e.message}")
-            null
+            if (manual) Toast.makeText(activity, R.string.main_update_check_failed, Toast.LENGTH_LONG).show()
+            return
         } catch (e: JSONException) {
             LogHelper.log(msg = "Flight Weather release data was invalid: ${e.message}")
-            null
-        } ?: return
+            if (manual) Toast.makeText(activity, R.string.main_update_check_failed, Toast.LENGTH_LONG).show()
+            return
+        }
+
+        if (update == null) {
+            if (manual) Toast.makeText(activity, R.string.main_update_up_to_date, Toast.LENGTH_SHORT).show()
+            return
+        }
 
         val canInstall = Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
             activity.packageManager.canRequestPackageInstalls()
@@ -100,14 +108,16 @@ class MainBuildUpdater @Inject constructor(private val client: OkHttpClient) {
             .cacheControl(CacheControl.FORCE_NETWORK)
             .build()
         val release = client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) return null
+            if (!response.isSuccessful) throw IOException("GitHub release lookup returned HTTP ${response.code}")
             JSONObject(response.body.string())
         }
 
         val tag = release.getString("tag_name")
         // A different tag prefix keeps early builds with the old Android app ID on their own update channel.
-        if (!tag.startsWith(RELEASE_TAG_PREFIX)) return null
-        val version = tag.removePrefix(RELEASE_TAG_PREFIX).toIntOrNull() ?: return null
+        val version = tag.takeIf { it.startsWith(RELEASE_TAG_PREFIX) }
+            ?.removePrefix(RELEASE_TAG_PREFIX)
+            ?.toIntOrNull()
+            ?.takeIf { it > 0 } ?: throw IOException("GitHub returned an unrecognized update tag")
         val directory = File(cacheDir, "main-updates")
         if (version <= BuildConfig.VERSION_CODE) {
             directory.deleteRecursively()
@@ -118,10 +128,12 @@ class MainBuildUpdater @Inject constructor(private val client: OkHttpClient) {
         val asset = (0 until assets.length())
             .map(assets::getJSONObject)
             .firstOrNull { it.optString("name") == APK_NAME && it.optString("state") == "uploaded" }
-            ?: return null
+            ?: throw IOException("The release does not contain an uploaded APK")
         val digest = asset.getString("digest")
         val size = asset.getLong("size")
-        if (!digest.matches(Regex("sha256:[a-f0-9]{64}")) || size !in 1..MAX_APK_BYTES) return null
+        if (!digest.matches(Regex("sha256:[a-f0-9]{64}")) || size !in 1..MAX_APK_BYTES) {
+            throw IOException("Invalid update size or checksum")
+        }
 
         directory.mkdirs()
         val apk = File(directory, "$tag.apk")
@@ -133,7 +145,7 @@ class MainBuildUpdater @Inject constructor(private val client: OkHttpClient) {
                 .url("https://github.com/$REPOSITORY/releases/download/$tag/$APK_NAME")
                 .build()
             client.newCall(download).execute().use { response ->
-                if (!response.isSuccessful) return null
+                if (!response.isSuccessful) throw IOException("APK download returned HTTP ${response.code}")
                 response.body.source().use { source ->
                     partial.sink().buffer().use { sink ->
                         val coroutine = currentCoroutineContext()
@@ -143,13 +155,16 @@ class MainBuildUpdater @Inject constructor(private val client: OkHttpClient) {
                             val read = source.read(sink.buffer, 8192)
                             if (read == -1L) break
                             total += read
-                            if (total > size) return null
+                            if (total > size) throw IOException("The update is larger than expected")
                             sink.emitCompleteSegments()
                         }
                     }
                 }
             }
-            if (partial.length() != size || sha256(partial) != digest || !partial.renameTo(apk)) return null
+            if (partial.length() != size || sha256(partial) != digest) {
+                throw IOException("The downloaded update did not match its size or checksum")
+            }
+            if (!partial.renameTo(apk)) throw IOException("Could not save the downloaded update")
             directory.listFiles()?.filter { it != apk }?.forEach { it.delete() }
             return DownloadedUpdate(version, apk)
         } finally {
@@ -182,10 +197,12 @@ class MainBuildUpdater @Inject constructor(private val client: OkHttpClient) {
         }
     }
 
-    private companion object {
-        const val REPOSITORY = "${BuildConfig.GITHUB_ORG}/${BuildConfig.GITHUB_REPO}"
-        const val RELEASE_TAG_PREFIX = "drone-weather-main-"
-        const val APK_NAME = "drone-weather.apk"
-        const val MAX_APK_BYTES = 250L * 1024 * 1024
+    companion object {
+        internal val isSupported = BuildConfig.MAIN_DISTRIBUTION && BuildConfig.FLAVOR == "basic"
+
+        private const val REPOSITORY = "${BuildConfig.GITHUB_ORG}/${BuildConfig.GITHUB_REPO}"
+        private const val RELEASE_TAG_PREFIX = "drone-weather-main-"
+        private const val APK_NAME = "drone-weather.apk"
+        private const val MAX_APK_BYTES = 250L * 1024 * 1024
     }
 }

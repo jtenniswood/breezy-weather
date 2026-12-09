@@ -63,8 +63,11 @@ import breezyweather.data.location.LocationRepository
 import breezyweather.data.weather.WeatherRepository
 import breezyweather.domain.location.model.Location
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import org.breezyweather.BreezyWeather
 import org.breezyweather.BuildConfig
@@ -120,6 +123,7 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var viewModel: MainActivityViewModel
+    private val manualUpdateChecks = MutableSharedFlow<Boolean>(extraBufferCapacity = 1)
 
     private val _dialogPerLocationSettingsOpen = MutableStateFlow(false)
     val dialogPerLocationSettingsOpen = _dialogPerLocationSettingsOpen.asStateFlow()
@@ -247,10 +251,12 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
 
         initModel(savedInstanceState == null)
         initView()
-        if (BuildConfig.MAIN_DISTRIBUTION && BuildConfig.FLAVOR == "basic") {
+        if (MainBuildUpdater.isSupported) {
             lifecycleScope.launch {
                 repeatOnLifecycle(Lifecycle.State.STARTED) {
-                    mainBuildUpdater.checkForUpdate(this@MainActivity)
+                    manualUpdateChecks.onStart { emit(false) }.collectLatest { manual ->
+                        mainBuildUpdater.checkForUpdate(this@MainActivity, manual)
+                    }
                 }
             }
         }
@@ -895,6 +901,10 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
     // main fragment callback.
     override fun onRadarIconClicked() {
         viewModel.currentLocation.value?.location?.let { RainRadarActivity.open(this, it) }
+    }
+
+    override fun onCheckForUpdatesClicked() {
+        manualUpdateChecks.tryEmit(true)
     }
 
     override fun onEditIconClicked() {
