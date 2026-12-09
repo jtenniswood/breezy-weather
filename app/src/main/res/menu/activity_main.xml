@@ -21,4 +21,10 @@
         android:icon="@drawable/ic_open_in_new"
         app:showAsAction="never" />
 
+    <item android:id="@+id/action_check_for_updates"
+        android:title="@string/about_check_for_app_updates"
+        android:orderInCategory="400"
+        android:visible="false"
+        app:showAsAction="never" />
+
 </menu>

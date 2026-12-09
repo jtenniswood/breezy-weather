@@ -38,6 +38,7 @@ import androidx.recyclerview.widget.RecyclerView
 import breezyweather.domain.location.model.Location
 import kotlinx.coroutines.launch
 import org.breezyweather.R
+import org.breezyweather.background.updater.MainBuildUpdater
 import org.breezyweather.common.activities.BreezyActivity
 import org.breezyweather.common.activities.livedata.EqualtableLiveData
 import org.breezyweather.common.extensions.density
@@ -85,6 +86,7 @@ class HomeFragment : MainModuleFragment() {
         fun onRadarIconClicked()
         fun onManageIconClicked()
         fun onOpenInOtherAppIconClicked()
+        fun onCheckForUpdatesClicked()
     }
 
     override fun onCreateView(
@@ -200,12 +202,14 @@ class HomeFragment : MainModuleFragment() {
                 R.id.action_edit -> callback?.onEditIconClicked()
                 R.id.action_rain_radar -> callback?.onRadarIconClicked()
                 R.id.action_open_in_other_app -> callback?.onOpenInOtherAppIconClicked()
+                R.id.action_check_for_updates -> callback?.onCheckForUpdatesClicked()
             }
             true
         }
         binding.toolbar.menu.findItem(R.id.action_edit).isVisible = false
         binding.toolbar.menu.findItem(R.id.action_open_in_other_app).isVisible = false
         binding.toolbar.menu.findItem(R.id.action_rain_radar).isVisible = false
+        binding.toolbar.menu.findItem(R.id.action_check_for_updates).isVisible = MainBuildUpdater.isSupported
         // Needed to get the icon to show the correct color depending on dark mode
         binding.toolbar.overflowIcon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_more_vert)
 
